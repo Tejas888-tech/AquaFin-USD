@@ -1,0 +1,21 @@
+AquaFin-USD | Executive Real Estate & ESG ROI Table | Illustrative AED
+600 x 450 m  |  3 hotels  |  14 beachfront + 10 overwater villas  |  36 berths
+Asset group                  CapEx      DEWA saved       Revenue        Credits
+-------------------------------------------------------------------------------
+Hotel_Tower             311,000,000      11,889,019   129,000,000              0
+Beachfront_Villas       644,400,000       6,793,725   196,101,360              0
+Solar_District_Cooling  149,000,000       4,455,761             0      1,200,000
+Marina_Promenade         73,000,000       2,358,932    26,000,000              0
+-------------------------------------------------------------------------------
+Total Development CapEx                       AED 1,177,400,000.00
+Annual DEWA Energy & Water OpEx Savings       AED    25,497,438.21
+Annual Facility OpEx Savings                  AED    10,824,000.00
+Projected Annual Hospitality Revenue          AED   351,101,360.00
+Annual Carbon Credits                         AED     1,200,000.00
+Green Financing Valuation Uplift              AED    58,870,000.00
+Annual Net Operating Cash Flow                AED   170,484,281.41
+Net Payback Period (Years)                                   6.91
+Model assumptions: ADR AED 28,700 at 78% occupancy. Base recovery saves 30% of gross utilities.
+Solar offsets 34% of residual cooling. AI saves 24% of remaining 45% waste share.
+Simple payback excludes valuation uplift, financing, taxes and discounting.
+

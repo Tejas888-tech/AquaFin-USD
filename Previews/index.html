@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AquaFin · Island and interior gallery</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6f1;color:#102c35;font:15px/1.4 "Segoe UI",sans-serif}
+header,footer,nav,aside{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+main{margin:auto;max-width:1750px;padding:clamp(14px,2.5vw,48px)}
+b{letter-spacing:.15em;font-size:12px;text-transform:uppercase;color:#376451}
+h1{font:400 clamp(32px,4vw,52px)/1 Georgia,serif;margin:.23em 0}
+a{color:#126548;text-underline-offset:.3em}
+nav{margin:14px 0 16px;border-bottom:1px solid #c5c8bc}
+button{line-height:1.25;font-family:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;background:none;border:none;padding:10px 14px;border-radius:5px}
+nav button{border-bottom:3px solid transparent;border-radius:0;padding-inline:8px}
+nav button[aria-pressed=true]{border-color:#b18a50;color:#066242}
+button:hover{background:#e9e9e1}
+aside{background:#e9e8df;padding:4px;border-radius:8px;gap:1px}
+aside button[aria-pressed=true]{background:#133c41;color:white}
+section{background:#0e2229;display:grid;align-items:center;border-radius:5px;overflow:hidden}
+section.pair{grid-template-columns:1fr 1fr;gap:3px}
+figure{margin:0;position:relative}
+img,iframe{width:100%;height:clamp(340px,71vh,1030px);object-fit:contain;display:block;border:none}
+.pair img,.pair iframe{height:clamp(310px,32vw,625px)}
+figcaption{position:absolute;left:13px;bottom:13px;background:#102731e0;color:#fff;padding:6px 10px;border-radius:4px;font-size:12px;letter-spacing:.02em;pointer-events:none}
+footer{margin:14px 0;font-size:14px}
+@media(max-width:760px){section.pair{grid-template-columns:1fr}nav{gap:2px}button,nav button{font-size:13px;padding:9px 6px}img{height:58vh}.pair img{height:40vh}main{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><b>AquaFin &nbsp;/&nbsp; Dubai Harbour</b><h1 id="room">Island masterplan</h1></div>
+<aside aria-label="Rendering mode"></aside></header>
+<nav aria-label="Viewpoint"></nav>
+<section aria-live="polite"></section>
+<footer><span id="camera"></span><a href="Isaac/Still-Detail.png">White marble bath · Portrait ↗</a><a id="tour" href="../index.html">Enter the interactive walkthrough ↗</a></footer>
+</main>
+<script>
+const rooms=[
+ ['Island masterplan','Island','Render'],
+ ['Yacht exterior','Motor-yacht','YachtView'],['Yacht saloon','Yacht-saloon','YachtSaloon'],
+ ['Yacht cabins','Yacht-cabins','YachtCabin'],['Flybridge','Flybridge','YachtBridge'],
+ ['Beachfront','Beachfront','Beachfront'],['Marina pier','Marina','MarinaPier'],
+ ['Hotel lobby','Lobby','HotelLobby'],['Ocean lounge','Ocean-lounge','OceanDining'],
+ ['Twin bedroom','Twin-bedroom','VillaTwin'],['Marble bath','Marble-bath','MarbleBath'],
+ ['Aquarium spa','Aquarium-spa','AquariumSpa'],['Pool villa','Pool-villa','VillaLiving'],
+ ['Master suite','Master-suite','VillaSuite'],['Sunset pool deck','Pool-deck','PoolDeck']
+];
+const modes=['Web','RTX real-time','Path tracing','Compare'];
+let room=Math.max(0,rooms.findIndex(r=>r[2]===location.hash.slice(1))),mode=1;
+const get=q=>document.querySelector(q);
+function selector(q,labels,set){
+ labels.forEach((name,i)=>{
+  const button=document.createElement('button');
+  button.textContent=name;button.onclick=()=>{set(i);draw()};
+  get(q).append(button);
+ });
+}
+selector('nav',rooms.map(r=>r[0]),i=>room=i);
+selector('aside',modes,i=>mode=i);
+function draw(){
+ const [label,,cam]=rooms[room];
+ get('#room').textContent=label;
+ get('#camera').textContent='Isaac Sim 5.1   ·   '+cam+'Cam';
+ get('#tour').href='../index.html#view='+cam;
+ for(const [q,i] of [['nav',room],['aside',mode]])
+  [...get(q).children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+ get('section').classList.toggle('pair',mode===3);
+ get('section').replaceChildren();
+ for(const i of mode===3?[0,2]:[mode]){
+  const fig=document.createElement('figure'),cap=document.createElement('figcaption');
+  if(i===0){
+   const frame=document.createElement('iframe');
+   frame.src='../index.html#gallery='+cam;
+   frame.title=label+' · Interactive 3D';
+   cap.textContent='Web · WASD to move · Drag to look around';
+   fig.append(frame);
+  }else{
+   const a=document.createElement('a'),im=new Image();
+   cap.textContent='Isaac Sim · '+modes[i];
+   a.href=im.src='Isaac/'+(i===1?'RTX-':'Still-')+cam+'.png';
+   im.alt=label+' · '+cap.textContent;
+   a.append(im);fig.append(a);
+  }
+  fig.append(cap);get('section').append(fig);
+ }
+}
+draw();
+</script>
+</body>
+</html>
