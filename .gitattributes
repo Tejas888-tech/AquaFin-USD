@@ -1,6 +1,7 @@
 *.mp4 binary
 *.hdr binary
 *.usdz binary
+*.usdc binary
 *.usda -text
 *.jpg binary
 *.png binary

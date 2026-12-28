@@ -4,6 +4,8 @@ Windows with Isaac Sim 5.1:
     Open_AquaFin_Isaac_5_1.cmd  # start the live island tour and the patrol
     View_AquaFin_Interiors.cmd   # path-traced lobby, paused for light accumulation
     Keep Materials beside the USDA. The USDZ is a self-contained copy.
+    Choose Stern to follow the Signature Model Yacht, then Spa bar or Lounge aft to walk aboard.
+    Dolphins follows the bow wave. Atlantis and Dubai frame the two shorelines.
     The launcher also refreshes AquaFin_Financial_Report.txt from the open stage.
     In Island tour, choose a room. Tap or hold Forward / Back, WASD or arrows.
     Q and E turn. R resets the view. In Lobby, M or Manual hands you the robot.
@@ -11,6 +13,8 @@ Windows with Isaac Sim 5.1:
     Keep the tour panel or viewport focused for the keyboard shortcuts.
     Press L in the villa to ride between floors and C for the salon curtains.
     Pool deck shows the west swimming pontoon and its cabanas.
+    Choose Stern, Lounge aft, Spa bar or Dolphins for the offshore tracking views.
+    On Yacht 05 or an offshore boat take either aft stair to the swim platform.
     Select Saloon, Cabins or Flybridge to board. Stairs beside the galley
     lead down. Stairs at the stern lead up. Cruise switches between a boat
     offshore and Yacht 05. Next yacht cycles the fleet. Aerial returns to the island.
@@ -97,7 +101,12 @@ VIEWS = dict(SolarCanopies=([172,-19,60],[58,79,25]),
              TotalCapEx=([65,-439,640],[0,4,5]),
              Payback=([-193,-535,541],[0,6,5]),
              PoolDeck=([-272.7,-184.7,18.7],[-289.7,-159.7,1.78]),
-             YachtView=([-105.7,-58.1,5.195],[-84.019,-38.911,3.427]),
+             YachtView=([-111.41,-17.93,9.871],[-84.019,-42.314,4.572]),
+             Atlantis=([14,1115,81],[0,1466,36]),
+             DubaiMarina=([-375,1133,27],[-489,1531,98]),
+             MarinaApartments=([440,1371,12],[380,1544,48]),
+             SkyTerraces=([336,1188,29],[269,1396,49]),
+             BurjAlArab=([1036,1098,42],[1160,1420,100]),
              Beachfront=([115.92,46.47,8.32],[123,65.27,4.018]),
              MarinaPier=([66,-73,22],[130,-24,4]))
 
@@ -119,7 +128,7 @@ MATS = {
     "Palm": ("398458", .7, 0, 0), "Frond": ("73a347", .66, 0, 0),
     "Shade": ("1c533e", .73, 0, 0), "Flower": ("e27774", .5, 0, 0),
     "Coral": ("e56e44", .42, .04, 0), "Canvas": ("ffe7bc", .87, 0, 0),
-    "WarmLamp": ("ffcd74", .3, 0, 2.2), "Signal": ("23efc7", .22, 0, 1.25),
+    "Citrus": ("c38324", .187,.13,.013), "WarmLamp": ("ffcd74", .3, 0, 2.2), "Signal": ("23efc7", .22, 0, 1.25),
     "LagoonFringe": ("38c7bf",.23,.17,.03), "Shallows": ("69d9cf",.2,.17,.04),
     "Foam": ("c5fcf3",.28,.06,.25), "Band": ("24baca",.31,.2,.24),
     "Ruby": ("ea423b", .26, 0, .7)
@@ -473,7 +482,7 @@ def plaza():
 # Hull coordinates are in metres. The bow faces -Y, starboard is -X.
 # All vessels use the same companionways so boarding one never changes eye height.
 BOARDING = "Yacht_05"
-BERTH = [-84.018,-38.27,0.]
+BERTH = [-84.018,-46.73,0.]
 DECK_Z = [2.65,.24,5.27]
 # Lower and flybridge stairs. [side limits, foot on main, landing, target deck]
 STAIRS = [[1.23,2.32,-.56,-3.86,1],[-2.42,-1.34,9.026,6.318,2]]
@@ -493,7 +502,7 @@ YACHT_DECKS = [
          # Closed edges prevent stepping into the stairwell from the side.
          [.96,1.23,-4.11,-.56],[2.32,2.74,-4.11,-.56],[.96,2.73,-4.22,-3.914],
          [-2.77,-2.42,6.173,9.026],[-1.34,-1.146,6.173,9.026],[-2.71,-1.101,6.101,6.251]]),
-    dict(name="Cabins",start=[.298,-4.51],yaw=-2.89,pitch=-.212,
+    dict(name="Cabins",start=[.343,-5.228],yaw=-2.745,pitch=-.32,
          bounds=[-2.395,2.395,-8.31,7.176],blocks=[
          [-2.87,-.661,-5.117,-4.611],[.665,2.87,-5.117,-4.995],
          [-2.68,-.61,.41,.95],[.61,2.68,.41,.95],
@@ -511,6 +520,20 @@ YACHT_DECKS = [
          [-1.494,-.33,-2.919,-1.65],[.376,1.499,-2.919,-1.65]])
 ]
 
+# Both the compact berths and the extended transom use the same interior.
+YACHT_DECKS[2]["blocks"][2]=[.923,2.84,.023,4.171]
+YACHT_DECKS[1]["blocks"]+=[[1.534,2.72,-6.514,-5.099]]
+GRAND_DECKS=[dict(d,blocks=d["blocks"][:]) for d in YACHT_DECKS]
+GRAND_DECKS[0].update(bounds=[-3.04,3.04,-10.46,18.82])
+GRAND_DECKS[0]["blocks"]+=[
+    [-2.513,2.513,9.817,11.046],
+    [-2.217,-.534,11.048,12.037],[.534,2.217,11.048,12.037],
+    [-1.829,1.829,12.191,17.464],
+    [-3.41,-2.81,9.175,10.977],[2.81,3.4,9.175,10.977]]
+GRAND_DECKS[2].update(bounds=[-2.442,2.442,-4.46,9.84])
+GRAND_DECKS[2]["blocks"]+=[[-2.69,-1.135,6.346,9.193],[-1.296,2.832,6.738,9.91],
+                          [-.869,1.986,5.858,6.742]]
+
 def deck_step(level,x,y,prev):
     for lo,hi,entry,end,dest in STAIRS:
         if lo<=x<=hi:
@@ -526,7 +549,57 @@ def deck_height(level,x,y):
             if lo<=x<=hi and end-.065<y<entry:
                 t=min(1.,(entry-y)/(entry-end))
                 return DECK_Z[0]+(DECK_Z[dest]-DECK_Z[0])*t
+    if not level and y< -6:return DECK_Z[0]+.46*((-y-6)/6.89)**2
+    if not level and y>14.64:return DECK_Z[0]-1.81*min(1.,(y-14.64)/2.7)
     return DECK_Z[level]
+
+
+def handrail(a,points,r=.038):
+    """One swept polished tube. Tangent sections around bends have shared normals."""
+    path=[Gf.Vec3d(*p) for p in points]
+    curve=[path[0]]
+    for v,p,q in zip(path,path[1:],path[2:]):
+        run=min(.205,(p-v).GetLength()*.215,(q-p).GetLength()*.215)
+        u=p+(v-p).GetNormalized()*run
+        w=p+(q-p).GetNormalized()*run
+        curve.extend(u*(1-t)**2+p*(2*(1-t)*t)+w*t*t for t in (0,.333,.667,1))
+    curve.append(path[-1])
+    rings=[]
+    for i,p in enumerate(curve):
+        tangent=(curve[min(i+1,len(curve)-1)]-curve[max(0,i-1)]).GetNormalized()
+        across=Gf.Cross(tangent,Gf.Vec3d(0,0,1)).GetNormalized()
+        up=Gf.Cross(tangent,across)
+        rings.append([p+across*(r*cos(j*pi/6))+up*(r*.875*sin(j*pi/6)) for j in range(12)])
+    a.loft("SatinRail",rings)
+
+
+def stanchion(a,p,q,deluxe):
+    a.rod("SatinRail",p,q,.029 if deluxe else .026,10 if deluxe else 8)
+    if deluxe:
+        x,y,z=p
+        a.cyl("SatinRail",x,y,z+.025,.077,.049,12,.057)
+        a.cyl("BootStripe",x,y,z+.055,.042,.015,10)
+        a.cyl("SatinRail",q[0],q[1],q[2]-.058,.046,.074,10,.041)
+
+
+def ensign(a):
+    # Raised satin bronze lettering in a dark inset on each aft quarter.
+    strokes={
+        "S":[[(1,1),(.13,1),(0,.875),(0,.66),(.13,.54),(.87,.46),(1,.34),(1,.125),(.87,0),(0,0)]],
+        "I":[[(.5,0),(.5,1)]],
+        "G":[[(1,.91),(.86,1),(.2,1),(0,.8),(0,.2),(.2,0),(.94,0),(.94,.47),(.53,.47)]],
+        "N":[[(0,0),(0,1),(1,0),(1,1)]],"A":[[(0,0),(.5,1),(1,0)],[(.23,.415),(.77,.415)]],
+        "T":[[(0,1),(1,1)],[(.5,1),(.5,0)]],
+        "U":[[(0,1),(0,.18),(.18,0),(.82,0),(1,.18),(1,1)]],
+        "R":[[(0,0),(0,1),(.82,1),(1,.83),(1,.65),(.82,.5),(0,.5)],[(.46,.5),(1,0)]],
+        "E":[[(1,1),(0,1),(0,0),(1,0)],[(0,.5),(.77,.5)]]}
+    for s in (-1,1):
+        a.box("BootStripe",s*4.102,11.874,1.964,.038,2.973,.521)
+        for j,glyph in enumerate("SIGNATURE"):
+            for line in strokes[glyph]:
+                rail(a,[(s*4.132,11.874+s*((j-4)*.296+(i-.5)*.178),1.821+k*.29)
+                         for i,k in line],.013,"BrushedGold",7)
+        for z in (1.729,2.199):a.box("BrushedGold",s*4.132,11.874,z,.014,2.969,.018)
 
 
 def yacht(flagship=False):
@@ -549,6 +622,10 @@ def yacht(flagship=False):
     a.loft("BootStripe",[skin(2.586),skin(2.619)],False)
     a.loft(shell,[skin(2.619),skin(2.641)],False)
     for s in (-1,1):
+        # Keep the handrails continuous at the sheer breaks. A separate finish
+        # controls their response to grazing sunlight even on distant vessels.
+        for h,r in ((3.077,.029),(3.598,.043)):
+            handrail(a,[railpoint(j,s,h,-.069) for j in range(12)],r)
         for j in range(11):
             m="MarineGlass" if j in (2,3,4,7,8) else shell
             q=[railpoint(j,s,.73),railpoint(j+1,s,.73),railpoint(j+1,s,1.91),railpoint(j,s,1.91)]
@@ -572,17 +649,30 @@ def yacht(flagship=False):
                                          (.023*s if k==0 else 0) for k in range(3))
                         a.mesh(shell,[(a0[0]+.023*s,*a0[1:])]+[fillet(i/7) for i in range(8)],[list(range(9))])
                         for i in range(7):a.rod("BootStripe",fillet(i/7),fillet((i+1)/7),.027,5)
-            # Dual stainless guard rails follow the sheer line.
-            for h in (3.077,3.598):
-                a.rod("MarineSteel",railpoint(j,s,h,-.054),railpoint(j+1,s,h,-.054),.021 if h<3.2 else .031,6)
             for t in ([0,.5] if j in (6,7,8) else [0]):
                 def pt(h):
                     return tuple((1-t)*u+t*v for u,v in zip(railpoint(j,s,h,-.081),railpoint(j+1,s,h,-.054)))
-                a.rod("MarineSteel",pt(2.642),pt(3.598),.023,6)
+                stanchion(a,pt(2.642),pt(3.598),flagship)
         for y in (-4.07,-3.387,.25,5.23):
             x=next(w+(y-t)*(v-w)/(u-t) for (t,w),(u,v) in zip(stations,stations[1:]) if t<=y<u)
-            for m,r,o in (("MarineSteel",.181,-.12),("BootStripe",.142,-.067)):
-                a.rod(m,(s*(x+o-.128),y,1.34),(s*(x+o),y,1.34),r,16)
+            if y>=0:
+                # Opening port set in the fixed hull light. Follow the local
+                # flare of the chine so the ring sits on the glass, not in midair.
+                def flange(r,stand):
+                    pts=[]
+                    for i in range(28):
+                        v=r*cos(2*pi*i/28);z=1.34+r*sin(2*pi*i/28)
+                        wall=(x+(.007 if y<1 else -.006)*v)*(1.-.123*(2.45-z)/2.45)
+                        pts.append((s*(wall+stand),y+v,z))
+                    return pts
+                a.loft("SatinRail",[flange(r,k) for r,k in
+                    ((.182,-.044),(.192,-.018),(.19,.026),(.175,.046),
+                     (.134,.047),(.126,.026),(.126,-.038),(.182,-.044))],False)
+                a.loft("BootStripe",[flange(.125,-.034),flange(.125,.035)],False)
+                a.box("SatinRail",s*x*.936,y,1.504,.063,.145,.041)
+            else:
+                for m,r,o in (("MarineSteel",.181,-.12),("BootStripe",.142,-.067)):
+                    a.rod(m,(s*(x+o-.128),y,1.34),(s*(x+o),y,1.34),r,20)
         # Floors flank the lower-deck stair opening.
         a.box("MarineTeak",s*2.908,-.123,2.593,.746,12.415,.114)
         for j in range(5):
@@ -598,14 +688,16 @@ def yacht(flagship=False):
     for j in (0,11):
         a.mesh(shell,[railpoint(j,s,h) for h in (.72,1.921) for s in (-1,1)],[(0,1,3,2)])
     # Fore and aft deck planking follows the hull outline.
-    for ids in (range(0,6),range(8,12)):
+    # On the Signature version the wide aft terrace takes over at frame 9.
+    aft_end=10 if flagship else 12
+    for ids in (range(0,6),range(8,aft_end)):
         rows=list(ids)
         for j in rows[:-1]:
             p=[railpoint(k,s,2.65) for k,s in [(j,1),(j+1,1),(j+1,-1),(j,-1)]]
             a.mesh("MarineTeak",p,[(0,1,2,3)])
-    a.box("MarineTeak",0,-6.13,2.592,6.125,.266,.116)
+    a.box("MarineTeak",0,-6.145,2.592,6.125,.11,.116)
     # Cut the access opening on the starboard side of the main deck.
-    a.box("MarineTeak",2.483,-.926,2.591,.273,7.445,.118)
+    a.box("MarineTeak",2.558,-2.21,2.591,.222,3.30,.118)
     a.box("MarineTeak",0,9.32,2.572,5.947,.912,.084)
     for s in (-1,1):
         a.deck(shell,s*1.001,-7.769,2.853,1.967,2.357,.364,.186)
@@ -615,10 +707,11 @@ def yacht(flagship=False):
         a.rod("MarineSteel",(s*.41,-11.61,3.13),(s*.41,-11.15,3.13),.064)
     a.deck("MarineSteel",0,-12.031,3.018,.484,1.62,.136,.174)
     a.rod("MarineSteel",(0,-12.649,3.047),(0,-13.251,2.618),.093)
-    a.deck(shell,0,10.336,.525,5.85,1.457,.31,.247)
-    a.deck("MarineTeak",0,10.33,.697,5.746,1.413,.06,.218)
-    for j in range(9):
-        a.box("MarineTeak",1.954,10.828-j*.151,.801+j*.212,1.054,.184,.137)
+    if not flagship:
+        a.deck(shell,0,10.336,.525,5.85,1.457,.31,.247)
+        a.deck("MarineTeak",0,10.33,.697,5.746,1.413,.06,.218)
+        for j in range(9):
+            a.box("MarineTeak",1.954,10.828-j*.151,.801+j*.212,1.054,.184,.137)
     # Saloon side windows with a solid coaming and aluminium frames.
     for s in (-1,1):
         x=s*2.56
@@ -642,31 +735,1265 @@ def yacht(flagship=False):
         a.rod("BootStripe",(x,-6,3.446),(x,-5.195,5.045),.055)
     a.deck(shell,0,-.261,5.094,5.836,11.363,.251,.64)
     a.deck("MarineTeak",0,-.13,5.239,5.54,11.132,.062,.462)
-    a.box("MarineTeak",0,5.824,5.235,5.317,.991,.07)
-    a.box(shell,0,5.824,5.093,5.523,.993,.22)
+    a.box("MarineTeak",0,5.877,5.235,5.317,.882,.07)
+    a.box(shell,0,5.877,5.093,5.523,.90,.22)
     a.deck(shell,.73,6.677,5.092,3.767,2.73,.223,.29)
     for s in (-1,1):
         a.box("MarineGlass",s*2.667,.313,5.712,.042,9.975,.901)
-        a.box("MarineSteel",s*2.667,.313,6.175,.065,10.017,.053)
-        a.rod(shell,(s*2.398,3.87,5.299),(s*2.109,2.244,7.526),.149,9)
+        handrail(a,[(s*2.667,-4.701,6.175),(s*2.667,5.32,6.175)],.043)
+        a.rod(shell,(s*2.588,3.87,5.299),(s*2.611,2.244,7.526),.097,12)
         a.rod("MarineSteel",(s*2.455,-2.915,5.358),(s*2.218,-2.559,7.573),.072)
     a.box("MarineGlass",0,-4.701,5.772,5.31,.056,.994)
-    a.box("MarineSteel",0,-4.701,6.283,5.311,.06,.051)
-    a.box("MarineGlass",.719,6.223,5.723,3.878,.047,.922)
-    a.box("MarineSteel",.719,6.223,6.19,3.927,.063,.054)
+    handrail(a,[(-2.667,-4.701,6.283),(2.667,-4.701,6.283)],.043)
+    if not flagship:
+        a.box("MarineGlass",.719,6.223,5.723,3.878,.047,.922)
+        a.box("MarineSteel",.719,6.223,6.19,3.927,.063,.054)
     a.deck("MarineTeak",0,-.122,7.547,5.183,7.984,.114,.725)
     a.deck(shell,0,-.125,7.679,5.382,8.167,.177,.844)
     if flagship:
-        a.deck("PVCell",0,-1.528,7.804,3.985,3.316,.051,.328)
-    a.box("BootStripe",0,1.184,7.934,3.05,.614,.263)
-    for s in (-1,1):
-        a.cyl(shell,s*1.05,1.163,8.252,.363,.547,14,.308)
-        a.cyl(shell,s*1.05,1.163,8.558,.311,.086,14,.237)
-        a.rod("MarineSteel",(s*1.032,1.222,8.115),(s*1.36,1.669,9.37),.016,5)
-    a.rod(shell,(0,1.082,7.899),(0,1.762,9.19),.083)
-    a.box("MarineSteel",0,1.554,8.831,1.66,.118,.105)
-    a.cyl("Signal",0,1.761,9.211,.061,.111,9)
+        stern_club(a)
+        terrace_detail(a)
+        ensign(a)
+        signature_hardware(a,railpoint)
+    else:
+        a.box("BootStripe",0,1.184,7.934,3.05,.614,.263)
+        for s in (-1,1):
+            a.cyl(shell,s*1.05,1.163,8.252,.363,.547,14,.308)
+            a.cyl(shell,s*1.05,1.163,8.558,.311,.086,14,.237)
+            a.rod("MarineSteel",(s*1.032,1.222,8.115),(s*1.36,1.669,9.37),.016,5)
+        a.rod(shell,(0,1.082,7.899),(0,1.762,9.19),.083)
+        a.box("MarineSteel",0,1.554,8.831,1.66,.118,.105)
+        a.cyl("Signal",0,1.761,9.211,.061,.111,9)
     return a
+
+
+
+# Shared detail pass for the Dubai passage and the OpenUSD island.
+# X athwartships, +Y aft, Z above water. The aft extension is reserved for
+# the deep berth and offshore vessels. Service pontoons retain the shorter hull.
+def marine_bulb(a,m,x,y,z,w,d,h,n=14,rows=8):
+    a.loft(m,[[(x+w*math.cos(t)*cos(i*2*pi/n),y+d*math.cos(t)*sin(i*2*pi/n),z+h*sin(t))
+               for i in range(n)] for t in [pi*(j/rows-.5)*.991 for j in range(rows+1)]])
+
+def rail(a,points,r=.022,m="MarineSteel",n=7):
+    for u,v in zip(points,points[1:]):a.rod(m,u,v,r,n)
+
+def soft_band(a,m,x,y,z,w,d,h,r,bevel=.045):
+    b=min(bevel,h*.42,r*.45)
+    a.loft(m,[[(u,v,z+dz) for u,v in rounded(x,y,w-2*cut,d-2*cut,r-cut,9)]
+              for dz,cut in [(-h/2,b),(-h/2+b*.3,.28*b),(-h/2+b,0),
+                             (h/2-b,0),(h/2-b*.3,.28*b),(h/2,b)]])
+
+def lip(a,m,x,y,z,w,d,r,b,h):
+    edges=[rounded(x,y,w-2*t,d-2*t,r-t,9) for t in (0,b)]
+    a.loft(m,[[(u,v,z+dz) for u,v in edges[j]] for j,dz in
+              ((0,-h/2),(0,h/2),(1,h/2),(1,-h/2),(0,-h/2))],False)
+
+def deck_green(a,x,y,z,s=1.):
+    a.cyl("Enamel",x,y,z+.224*s,.21*s,.445*s,20,.289*s)
+    a.cyl("Espresso",x,y,z+.443*s,.263*s,.012*s,20)
+    for j in range(13):
+        t=j*2.4; h=.64+.38*sin(j*2.86)**2
+        v=(.32+.19*sin(j*.53))*(1.15-.56*h)
+        pts=[]
+        for k in range(8):
+            u=k/7;r=s*(.027+v*(1.5*u+.65*u*u))
+            for sign in (-1,0,1):
+                d=s*.105*sign*(.023+sin(pi*u)**.77)
+                pts.append((x+r*cos(t)-d*sin(t),y+r*sin(t)+d*cos(t),
+                            z+s*(.442+h*(1.58*u-.73*u*u))-.26*abs(d)))
+        a.mesh(["Olive","OliveLight","Emerald"][j%3],pts,[(i,i+3,i+4,i+1) for i in range(21) if i%3!=2])
+
+def refreshment(a,x,y,z):
+    a.cyl("MarineSteel",x,y,z+.014,.208,.024,26)
+    a.cyl("BrushedGold",x,y,z+.033,.19,.018,26,.219)
+    for j in range(7):
+        t=j*2.399
+        r=.115 if j<6 else .018
+        marine_bulb(a,"Lemon" if j%3 else "Lime",x+r*cos(t),y+r*sin(t),z+.087,.057,.047,.048,16,10)
+        marine_bulb(a,"Olive",x+r*cos(t)+.057,y+r*sin(t),z+.086,.005,.006,.006,7,4)
+    for i in range(2):
+        u,v=x-.36+i*.156,y+.07
+        a.cyl("Brass",u,v,z+.004,.059,.007,15)
+        a.cyl("Crystal",u,v,z+.081,.043,.157,16,.05)
+        a.cyl("Citrus",u,v,z+.056,.041,.085,18)
+        circle_band(a,"BrushedGold",u,v,z+.156,.049,.0019,.0031,22)
+        circle_band(a,"Crystal",u,v,z+.026,.044,.006,.007,18)
+
+def stitched_stool(a,x,y,z,yaw=0):
+    b=Model()
+    for h,r,d,m in [(.026,.179,.047,"MarineSteel"),(.348,.043,.618,"MarineSteel"),
+                    (.254,.06,.026,"BrushedGold"),(.617,.137,.045,"MarineSteel")]:
+        b.cyl(m,0,0,h,r,d,18)
+    rail(b,[(.176*cos(i*pi/14),.176*sin(i*pi/14),.24) for i in range(29)],.013)
+    for u in (-.174,.174):b.rod("MarineSteel",(0,0,.24),(u,0,.24),.012)
+    cushion(b,"Chalk",0,0,.69,.521,.506,.142)
+    rows=[]
+    for dz,r in [(0,.253),(.03,.27),(.95,.292),(1,.284)]:
+        rows.append([(r*sin(t),.03+r*cos(t)*.789,.688+dz*(.162+.324*cos(t)**2))
+                     for t in [(i/22-.5)*pi for i in range(23)]])
+    for j in range(3):
+        b.mesh("Quilt",rows[j]+rows[j+1],[(i,i+23,i+24,i+1) for i in range(22)])
+    rail(b,rows[-1],.018,"Chalk",6)
+    for k in (-1,1):rail(b,[(k*.257,.03,.69),(k*.284,.03,.852)],.017,"Chalk",6)
+    for i in range(-3,4):
+        t=.296*i
+        for j in range(2 if abs(i)<3 else 1):
+            marine_bulb(b,"SatinGold",.29*sin(t),.031+.222*cos(t),.786+j*.134+.043*(i%2),.009,.009,.009,6,4)
+    merge_piece(a,b,(x,y,z),yaw)
+
+def plunge(a,x,y,z,w,d,r,height,window=False):
+    # Mosaic basin lined on five sides, with the front glazing left clear.
+    a.deck("ReefGlass",x,y,z+.038,w,d,.076,r)
+    a.deck("PoolLiner",x,y,z+.083,w-.106,d-.091,.021,r-.056)
+    for side in (-1,1):
+        a.box("PoolLiner",x+side*(w/2-.057),y,z+height*.5,.086,d-.159,height-.032)
+        a.box("Polar",x+side*(w/2+.031),y,z+height*.5,.097,d-.11,height)
+        for j in range(4):
+            yj=y+(.5-j/3)*(d-.81)
+            a.rod("IceLED",(x+side*(w/2-.125),yj,z+height*.51),(x+side*(w/2-.089),yj,z+height*.51),.076,12)
+    a.box("PoolLiner",x,y-d/2+.046,z+height*.5,w-.154,.092,height)
+    if window:
+        a.deck("PoolGlass",x,y+d/2-.043,z+height*.5,w-.18,.094,height,.042)
+        for side in (-1,1):
+            a.box("Polar",x+side*(w/2-.118),y+d/2,z+height*.5,.272,.187,height)
+        a.box("Polar",x,y+d/2,z+.059,w,.175,.113)
+        for h in (.123,height-.054):a.box("IceLED",x,y+d/2-.06,z+h,w-.37,.037,.024)
+        # Metal reveal, laminated lower corners and edge seals of the pool window.
+        for side in (-1,1):
+            xx=x+side*(w*.5-.267)
+            a.box("SatinRail",xx,y+d/2+.044,z+height*.5,.036,.089,height-.089)
+            a.box("MarineSteel",xx-side*.027,y+d/2+.027,z+height*.5,.019,.054,height-.123)
+        for h in (.126,height-.057):
+            a.box("MarineSteel",x,y+d/2+.038,z+h,w-.518,.058,.034)
+        for j in range(5):
+            a.rod("MarineSteel",(x+(j-2)*.522,y-d/2+.069,z+.97),(x+(j-2)*.522,y-d/2+.108,z+.97),.091,14)
+            a.rod("IceLED",(x+(j-2)*.522,y-d/2+.106,z+.97),(x+(j-2)*.522,y-d/2+.115,z+.97),.059,12)
+    else:
+        a.box("PoolGlass",x,y+d/2-.073,z+height*.5,w-.178,.089,height)
+    a.deck("PoolRipple",x,y,z+height-.086,w-.157,d-.153,.042,r*.59)
+    lip(a,"MarineSteel",x,y,z+height,w+.239,d+.153,r+.07,.185,.089)
+    lip(a,"IceLED",x,y,z+height-.064,w-.099,d-.131,r-.08,.022,.025)
+    for h in (.17,.45,.76):
+        if h>height-.18:continue
+        a.box("PoolLiner",x,y-d/2+.148+h*.38,z+h,w-.219,.29+h*.74,.068)
+        a.box("IceLED",x,y-d/2+.288+h*.75,z+h,w-.258,.035,.026)
+
+def radar_arch(a,z):
+    for s in (-1,1):
+        a.rod("BootStripe",(0,.57,z+1.79),(s*1.087,.683,z+1.969),.078,10)
+        for x,y,h,r in [(s*1.157,.712,z+.052,.376),(s*1.067,.653,z+1.998,.318)]:
+            a.cyl("MarineSteel",x,y,h+.02,r+.041,.053,24)
+            a.loft("Polar",[[(x+r*k*cos(i*pi/14),y+r*k*sin(i*pi/14),h+r*level)
+                      for i in range(28)] for level,k in ((.11,.99),(.95,.975),(1.22,.94),(1.5,.78),(1.68,.47),(1.76,.12))])
+            a.cyl("Cove",x,y,h-.006,r*.903,.026,24)
+        a.rod("MarineSteel",(s*.47,.38,z+.22),(s*.57,.506,z+2.966),.014)
+    a.loft("Polar",[[(x,y,z+u) for x,y in rounded(0,.43+u*.19,w,d,.103)]
+              for u,w,d in [(0,1.72,1.037),(.54,1.27,.94),(1.917,.521,.53)]])
+    for j in range(11):a.deck("BootStripe",0,.976+j*.009,z+.198+j*.089,.85-.039*j,.107,.066,.024)
+    for h,w in [(1.968,2.311),(2.764,1.04),(3.276,.612)]:a.box("BootStripe",0,.723,z+h,w,.123,.079)
+    a.cyl("BootStripe",0,.723,z+2.864,.061,2.104,11,.021)
+    a.cyl("Ruby",0,.723,z+3.964,.083,.105,14)
+    for j in range(3):a.cyl("MarineSteel",(j-1)*.419,.723,z+3.104,.012,.69,7)
+
+def signature_hardware(a,railpoint):
+    """Details unique to the flagship. Coordinates follow the existing loft stations."""
+    steel,navy,silk="MarineSteel","BootStripe","Polar"
+    def louvre(s,x,y,z,length,rise):
+        outline=[(-.51,-.113),(.307,-.113),(.477,.014),(.523,.156),(-.318,.156),(-.422,.111)]
+        def point(u,v,f):return (s*(x+f),y+u*length,z+u*rise+v)
+        a.mesh(navy,[point(u,v,0) for u,v in outline],[(0,1,2,3,4,5)])
+        rail(a,[point(u,v,.004) for u,v in outline+[outline[0]]],.015,"SatinRail",6)
+        for j in range(3):
+            v=-.069+j*.071
+            a.rod("Pewter",point(-.415+j*.035,v,.012),point(.331+j*.046,v,.012),.012,6)
+    for s in (-1,1):
+        # Two tapered sheer mouldings and a recessed stainless hawse pipe.
+        rail(a,[railpoint(i,s,2.459,.017) for i in range(9)],.025,steel,7)
+        rail(a,[railpoint(i,s,.304,.018) for i in range(10)],.031,"SatinRail",6)
+        rail(a,[railpoint(i,s,2.683,-.107) for i in range(6)],.046,"MarineTeak",8)
+        p=railpoint(1,s,2.03,.015);q=railpoint(2,s,2.03,.015)
+        for m,r,d in ((steel,.147,.012),(navy,.109,.046)):
+            a.rod(m,(p[0]+s*d,p[1],p[2]),(q[0]+s*d,q[1],q[2]),r,10)
+        for j in (3,4,8):
+            rail(a,[railpoint(j,s,.757,.009),railpoint(j,s,1.88,.009)],.023,navy,6)
+        # Sculpt the shoulder and the swept aft quarter window. The reveal
+        # follows the two struts, leaving the side passage clear.
+        a.loft(silk,[[(s*x,y,z) for x,z in [(2.597,h-.082),(2.673,h-.056),(2.682,h),
+                         (2.661,h+.038),(2.602,h+.046)]]
+                     for y,h in [(-5.88,3.172),(-5.21,3.183),(-3.2,3.189),(1.1,3.206),
+                                 (3.89,3.238),(4.426,3.295),(4.845,3.39),(5.266,3.532),(5.69,3.713)]])
+        a.mesh(navy,[(s*x,y,z) for x,y,z in [(2.836,4.94,4.889),(2.968,5.956,3.822),
+                  (3.122,7.16,3.34),(3.21,8.318,3.03),(3.143,7.38,3.611),(2.924,6.053,4.796)]],
+                  [(0,1,2,3),(0,3,4,5)])
+        rail(a,[(s*x,y,z) for x,y,z in [(2.855,4.951,4.899),(2.993,5.96,3.817),
+                  (3.151,7.165,3.342),(3.226,8.306,3.055)]],.032,steel)
+        for k in range(5):
+            y=-4.711+k*2.388
+            a.box("SatinRail",s*2.589,y,4.068,.016,.035,1.679)
+            a.box(navy,s*2.593,y,4.715,.017,2.366,.046)
+        for z,y,h in ((3.319,.041,.031),(4.806,.041,.034)):
+            a.box(navy,s*2.604,y,z,.039,11.038,h)
+        # Machined running lights, vents, cap rails and hatch hardware.
+        louvre(s,2.642,-4.162,2.925,2.282,.064)
+        louvre(s,4.139,12.603,1.806,2.727,.132)
+        a.deck(navy,s*3.037,-4.008,5.117,.09,.445,.152,.04)
+        a.deck("Ruby" if s>0 else "Emerald",s*3.081,-4.053,5.128,.043,.281,.082,.02)
+        a.box("SatinRail",s*3.041,.491,5.034,.032,10.112,.031)
+        for k in range(4):
+            a.box(steel,s*2.691,-3.626+k*2.447,5.693,.026,.043,.887)
+        for k in range(2):
+            x=s*(1.058+k*.741)
+            a.cyl(steel,x,-9.429,2.798,.067,.044,12)
+            a.cyl(navy,x,-9.429,2.825,.041,.012,10)
+        # Tailored double welts and a narrow indigo sun-pad sash.
+        for x,y,z,w,d in ((s*1.001,-7.734,3.151,1.89,2.256),(s*1.318,4.61,8.27,1.495,2.171),
+                          (s*3.494,12.257,3.048,.807,2.01)):
+            lip(a,"Biscuit",x,y,z,w+.009,d+.009,.166,.019,.014)
+        a.deck("Indigo",s*1.001,-8.35,3.188,1.897,.363,.021,.042)
+        for k in (-1,1):
+            a.box("Chalk",s*1.001,-8.35+.147*k,3.202,1.89,.019,.009)
+            a.box("Chalk",s*3.494,12.873+.118*k,3.15,.793,.012,.008)
+        # Radiused covers and stern pop-up cleats with their backing plates.
+        a.deck(steel,s*3.582,17.771,1.402,.259,.691,.046,.104)
+        a.deck("MarineTeak",s*2.312,18.163,.858,1.112,.836,.022,.105)
+        lip(a,"DeckSeam",s*2.312,18.163,.871,1.113,.835,.104,.019,.006)
+        a.deck(steel,s*2.312,18.368,.881,.166,.064,.012,.028)
+        for off in (-.334,.334):a.box("SatinRail",s*2.312+off,17.789,.881,.13,.064,.013)
+        for x in (1.35,2.751):
+            a.rod(steel,(x*s,19.194,.456),(x*s,19.282,.456),.103,15)
+            a.rod("IceLED",(x*s,19.279,.456),(x*s,19.298,.456),.067,12)
+        for k in (0,1):
+            x=s*(.617+k*.733)
+            a.rod(navy,(x,-2.39,8.045),(x,-2.39,10.05),.024)
+        # Slender antenna stays and paired scanner bases.
+        a.rod("SatinRail",(s*1.873,.46,10.352),(s*1.873,.46,10.611),.061,10)
+        a.rod(navy,(s*1.873,.46,10.598),(s*2.049,.617,12.383),.018,7)
+        a.rod(navy,(s*.815,.429,10.654),(s*1.095,.659,12.226),.035,6)
+        for x,y,z,r in ((1.157,.712,10.645,.376),(1.067,.653,12.551,.318)):
+            circle_band(a,"SatinRail",s*x,y,z,r+.003,.014,.019,22)
+    # Bow windlass, drum, brake, leads and interlocking oval cable links.
+    a.deck(steel,0,-10.925,2.951,.627,.79,.125,.149)
+    for z,r,h,m in ((3.038,.209,.094,navy),(3.083,.232,.042,steel),(3.169,.15,.143,steel),
+                   (3.241,.186,.034,steel),(3.276,.081,.047,navy)):
+        a.cyl(m,0,-10.846,z,r,h,24)
+    for k in range(12):
+        v=-11.139-.123*k
+        rail(a,[(.047*sin(t) if k%2 else 0,v+.089*cos(t),3.108+.046*(k%2==0)*sin(t)+.01*k)
+                for t in (pi*i/4 for i in range(9))],.013,"SatinRail",5)
+    for i in (-1,0,1):
+        # Wiper arms rest on the sloping plane of the three windshields.
+        x=i*1.701
+        a.rod("SatinRail",(x-.282,-6.032,3.482),(x+.114,-5.878,3.781),.012,6)
+        a.rod(navy,(x-.471,-5.966,3.607),(x+.706,-5.783,3.961),.013,6)
+        a.rod("SatinRail",(x+.114,-5.881,3.773),(x+.114,-5.86,3.782),.029,8)
+        a.rod(navy,(x-.279,-6.093,3.482),(x-.279,-5.989,3.482),.047,9)
+    a.deck(navy,0,2.122,10.426,.563,.388,.177,.113)
+    a.cyl(steel,0,2.111,10.632,.087,.274,12)
+    a.deck(silk,0,2.111,10.793,2.482,.259,.146,.103,8)
+    a.deck("SatinRail",0,2.111,10.847,2.489,.264,.043,.106,8)
+
+
+def cabin_craft(lower,main,upper):
+    """Close-range joinery, reading lamps, place settings and helm hardware."""
+    for s in (-1,1):
+        # Padded headboards with welt stitching and articulated reading lamps.
+        x=1.336*s
+        lower.deck("Biscuit",x,7.166,1.117,1.322,.108,1.603,.052)
+        for j in range(6):
+            u=x+(j-2.5)*.212
+            lower.deck("Chalk",u,7.093,1.126,.204,.087,1.583,.039,steps=3)
+        for u,v,z,sgn in ((s*.882,-8.115,1.531,1),(s*1.837,7.019,1.458,-1)):
+            lower.rod("SatinGold",(u,v-sgn*.113,z),(u,v+sgn*.038,z),.069,12)
+            lower.rod("BrushedGold",(u,v,z),(u-s*.101,v+sgn*.135,z-.047),.019)
+            lower.cyl("SatinGold",u-s*.1,v+sgn*.135,z-.083,.061,.116,12,.047)
+            lower.cyl("Opal",u-s*.1,v+sgn*.135,z-.144,.048,.012,12)
+        lower.cyl("BrushedGold",x,-7.629,.689,.127,.053,17,.097)
+        for h,r in ((1.006,.153),(1.274,.123)):circle_band(lower,"Brass",x,-7.629,h,r,.009,.013,18)
+        for j in range(2):
+            u=x+.112*s
+            lower.deck(("Indigo","Biscuit")[j],u,-7.411,.684+j*.045,.224,.186,.042,.012,11*j)
+            lower.box("Sheets",u,-7.401,.687+j*.045,.216,.188,.028,11*j)
+        # Lined windows and recessed timber blind pelmets in the guest cabin.
+        lower.box("DarkOak",s*2.453,5.008,1.682,.053,3.936,.211)
+        for j in range(4):lower.box("SilkOak",s*2.393,5.008,1.592+j*.046,.107,3.884,.022)
+        lower.box("SatinRail",s*2.44,5.008,.604,.093,3.932,.036)
+        lower.box("LampEdge",s*2.452,5.008,.574,.042,3.861,.016)
+        for y in (3.191,4.989,6.881):lower.box("BootStripe",s*2.47,y,1.043,.032,.039,1.164)
+        for j in range(2):
+            lower.box("SatinGold",s*1.878,1.967+j*.728,1.04,.041,.016,1.666)
+        for j in range(3):
+            lower.box("SatinGold",x,4.651,.156+j*.108,.193,.021,.018)
+        main.box("SatinGold",s*1.122,6.152,3.768-DECK_Z[0],.068,.045,.604)
+    # Wall-mounted shower rail, brass fittings and folded hand towels.
+    for h in (.743,1.936):
+        lower.rod("Brass",(-1.517,.627,h),(-1.517,.505,h),.044)
+    lower.rod("Brass",(-1.517,.508,.714),(-1.517,.508,1.97),.019)
+    lower.rod("Brass",(-1.527,.492,1.314),(-1.527,.354,1.66),.031)
+    lower.rod("Brass",(-1.527,.362,1.644),(-1.527,.286,1.612),.075,12)
+    rail(lower,[(-1.517-.311*t,.473+.033*sin(pi*t),1.309-.338*t-.827*sin(pi*t))
+                for t in [j/20 for j in range(21)]],.012,"Brass")
+    lower.rod("Brass",(-1.831,.432,.972),(-1.831,.681,.972),.075,12)
+    for j in range(3):lower.deck("Sheets",-2.083,-3.72,.968+j*.078,.389,.282,.076,.045)
+    lower.rod("Brass",(-1.007,-2.993,1.164),(-1.007,-3.915,1.164),.024)
+    for y in (-2.993,-3.915):lower.rod("Brass",(-1.007,y,1.164),(-.849,y,1.164),.024)
+    lower.deck("Wool",-1.049,-3.445,.858,.088,.531,.699,.033)
+    for h in (.566,.612):lower.box("Biscuit",-1.096,-3.445,h,.012,.53,.011)
+    # Twin chart consoles: brushed bezels, compass binnacle and a stitched bolster.
+    for a,x,y in ((main,-.964,-5.302),(upper,0,-3.716)):
+        for i in (-1,0,1):
+            u=x+i*.608
+            for s in (-1,1):
+                a.box("SatinRail",u,y+.132,1.237+s*.169,.529,.042,.016)
+                a.box("SatinRail",u+s*.26,y+.132,1.237,.013,.042,.324)
+                a.cyl("PanelLED",u+.128*s,y+.368,1.093,.021,.026,9)
+        a.cyl("Graphite",x-.777,y-.17,1.29,.144,.078,18)
+        a.cyl("Indigo",x-.777,y-.17,1.334,.124,.035,18)
+        marine_bulb(a,"Crystal",x-.777,y-.17,1.344,.127,.127,.098)
+        for k in range(16):
+            t=k*pi/8
+            a.box("Chalk",x-.777+.094*cos(t),y-.17+.094*sin(t),1.355,.032,.005,.006,22.5*k)
+        a.rod("SatinGold",(x,y+.693,1.064),(x,y+.73,1.064),.054,18)
+        for i in range(2):marine_bulb(a,"Leather",x+.695+.09*i,y+.204,1.297,.041,.073,.049)
+    for a,x,y in ((main,-1.114,-4.011),(upper,-.886,-2.235),(upper,.886,-2.235)):
+        lip(a,"DarkOak",x,y,.581,.764,.823,.093,.014,.012)
+        for j in range(4):a.box("Quilt",x+(j-1.5)*.135,y+.431,1.04,.032,.015,.571)
+        a.rod("SatinRail",(x-.277,y-.273,.232),(x+.277,y-.273,.232),.024)
+        for s in (-1,1):a.rod("SatinRail",(x+s*.242,y-.264,.23),(x+s*.242,y,.461),.021)
+    for x in (.342,1.222):
+        circle_band(main,"BrushedGold",x,7.96,.782,.143,.006,.009,24)
+        main.deck("Sheets",x,7.961,.786,.119,.201,.018,.016,17)
+        for s in (-1,1):
+            u=x+s*.196
+            main.box("MarineSteel",u,7.922,.761,.016,.164,.009)
+            main.box("BrushedGold",u,7.816,.764,.024,.112,.014)
+            if s>0:main.box("MarineSteel",u,8.036,.763,.027,.134,.01)
+            else:
+                for k in (-1,0,1):main.box("MarineSteel",u+k*.013,8.045,.764,.006,.103,.006)
+    # Ice bucket, bottled drinks, napkins and wood-grain galley detailing.
+    main.deck("WalnutSilk",-2.039,-.634,1.016,.694,.576,.041,.074)
+    main.cyl("MarineSteel",-2.136,-.68,1.166,.117,.265,21,.151)
+    circle_band(main,"BrushedGold",-2.136,-.68,1.297,.16,.015,.017,24)
+    for j in range(2):
+        x=-2.136+(j-.5)*.114
+        main.cyl("ReefGlass",x,-.68,1.332,.053,.177,12,.035)
+        main.cyl("BrushedGold",x,-.68,1.471,.024,.124,9)
+        stemware(main,-1.846,-.694+j*.183,1.041)
+    lip(main,"Brass",-.409,-.956,.927,.882,2.447,.136,.015,.018)
+    for j in range(22):main.box("SilkOak",-.014,-1.979+j*.097,.456,.036,.036,.678)
+    for j in range(4):
+        u=1.571+j*.247
+        main.box("Brass",u,.201,.546,.013,.056,.874)
+    upper.deck("WalnutSilk",-.764,1.634,.727,.568,.791,.039,.081)
+    upper.deck("Sheets",-.751,1.684,.766,.255,.44,.044,.032,-12)
+    upper.deck("Indigo",-.751,1.687,.794,.261,.459,.014,.014,-12)
+    upper.deck("SatinGold",-.737,1.696,.804,.093,.032,.007,.011,-12)
+    for j in range(5):
+        y=.414+j*.807
+        upper.box("MarineSteel",1.754,y,.487,.025,.012,.683)
+        upper.cyl("BrushedGold",2.172,y+.241,1.144,.09,.016,15)
+        upper.cyl("Crystal",2.172,y+.241,1.208,.063,.128,15,.056)
+
+
+def cabin_finish(lower,main,upper):
+    # A pale wool sole, padded wall panels and a sculpted ceiling insert.
+    lower.deck("Wool",0,-6.524,.016,4.213,3.179,.025,.259)
+    lower.deck("Wool",0,3.897,.014,4.563,5.988,.022,.212)
+    for i in range(-2,3):
+        x=.635*i
+        lower.deck("SilkOak",x,-8.328,1.162,.622,.091,2.18,.04)
+        lower.deck("Chalk",x,-8.204,.993,.621,.143,.772,.064)
+        lower.box("Cove",x-.3,-8.275,1.246,.011,.012,1.951)
+    for x in (-1.308,1.308):
+        lower.deck("SilkOak",x,-7.612,.327,.622,.644,.613,.077)
+        lower.deck("Basalt",x,-7.612,.646,.645,.662,.033,.081)
+        for z in (.185,.437):
+            lower.deck("Chalk",x,-7.285,z,.552,.029,.221,.012)
+            lower.cyl("BrushedGold",x,-7.256,z,.017,.039,9)
+    for y,w,d in [(-6.646,3.194,2.694),(4.712,3.339,3.457)]:
+        lower.deck("Polar",0,y,2.206,w,d,.056,.725,steps=10)
+        lip(lower,"Cove",0,y,2.213,w+.105,d+.105,.77,.035,.014)
+        lip(lower,"MarineSteel",0,y,2.177,w-.086,d-.086,.68,.024,.014)
+        for s in (-1,1):
+            for j in (-1,0,1):
+                u=s*1.106;v=y+j*.934
+                lower.deck("BootStripe",u,v,2.17,.103,.215,.028,.05)
+                for t in (-1,1):lower.cyl("Opal",u,v+t*.049,2.149,.035,.018,14)
+    for sign in (-1,1):
+        for j in range(6):
+            lower.rod("DarkOak",(sign*1.935,-7.114,1.57+j*.038),(sign*2.465,-5.092,1.57+j*.038),.015,6)
+        lower.rod("MarineSteel",(sign*1.944,-7.114,1.162),(sign*2.445,-5.083,1.162),.026,9)
+        for x,y in ((1.935,-7.114),(2.462,-5.092)):
+            lower.box("DarkOak",sign*x,y,1.324,.087,.117,1.655)
+            lower.box("BrushedGold",sign*(x-.048),y,1.338,.016,.043,1.628)
+        for z,h,m in ((.534,.147,"DarkOak"),(1.936,.348,"SilkOak"),(1.768,.019,"BrushedGold")):
+            lower.box(m,sign*2.206,-6.116,z,.11,2.13,h,-14.69*sign)
+        for u in (.115,.886):
+            lower.box("Biscuit",sign*(1.935+.53*u),-7.114+2.022*u,1.669,.035,.022,.224)
+        for y in (-7.949,-5.25,2.949,6.757):drape(lower,sign*(1.757 if y<-7 else 2.311),y,2.231,.304)
+        for i in range(2):
+            pillow(lower,"Quilt",sign*(.308+i*.346),-7.723,.993,.443,.447,.166,180,.31)
+        for j in range(2):lower.box("BrushedGold",sign*1.963,-5.023,1.17+j*.137,.147,.026,.074)
+        for j in range(3):
+            lower.box("SilkOak",sign*1.326,4.686,.16+j*.108,1.212,.053,.094)
+        lower.box("SilkOak",sign*1.332,5.812,.213,1.314,2.285,.354)
+    # Dressed bed, piping, linen throw and a small rounded dressing table.
+    pillow(lower,"Indigo",0,-7.586,.989,.439,.386,.183,180,.272)
+    lower.deck("SilkOak",0,-7.238,.228,1.982,2.303,.387,.126)
+    lip(lower,"BootStripe",0,-7.238,.421,2.004,2.31,.119,.032,.029)
+    for x in (-.655,0,.655):lower.box("SilkOak",x,-6.079,.239,.647,.039,.304)
+    for x in (-.655,0,.655):lower.box("SatinGold",x,-6.049,.326,.129,.012,.018)
+    lower.deck("SilkOak",1.994,-5.72,.344,.558,1.095,.681,.224)
+    lower.deck("Basalt",1.977,-5.72,.726,.615,1.17,.064,.26)
+    lower.deck("Indigo",1.969,-5.761,.78,.201,.273,.036,.016,8)
+    lower.deck("Sheets",1.975,-5.753,.787,.193,.268,.012,.016,8)
+    lip(lower,"SatinGold",1.977,-5.72,.749,.622,1.184,.269,.021,.037)
+    lower.box("DarkOak",1.971,-5.714,.769,.18,.304,.033,12)
+    # Continuously lit stair risers and etched salon ceiling.
+    for y,d in [(3.578,3.556),(-2.275,4.498)]:
+        lip(main,"BrushedGold",0,y,2.202,4.051,d,.564,.029,.037)
+        lip(main,"Cove",0,y,2.191,4.007,d-.064,.538,.024,.026)
+    refreshment(main,-.946,4.083,.391)
+    # Backlit glass bar and quilted stainless swivel stools on the flybridge.
+    soft_band(upper,"Polar",2.139,2.064,.467,.736,4.223,.886,.218)
+    soft_band(upper,"MarineSteel",2.049,2.064,1.024,.931,4.319,.137,.252)
+    soft_band(upper,"IceGlass",2.049,2.064,1.112,.939,4.313,.052,.243,.018)
+    for h in (.09,.851):upper.box("Cove",1.762,2.064,h,.035,3.862,.021)
+    for j in range(5):
+        v=.435+j*.807
+        stitched_stool(upper,1.28,v,0,90)
+        stemware(upper,1.868,v+.052,1.144)
+        for k in range(7):upper.cyl("IceLED",1.803+k*.072,v-.156+.15*sin(k*4),1.142,.012,.007,6)
+    for k in range(6):
+        u=2.304;v=.586+k*.193
+        upper.cyl("ReefGlass" if k%2 else "Amber",u,v,1.241,.05,.192,12,.04)
+        upper.cyl("MarineSteel",u,v,1.37,.018,.088,9)
+    lip(upper,"Cove",0,.414,2.159,3.715,4.926,.793,.024,.026)
+    for k in range(4):
+        upper.cyl("BrushedGold",1.218,.395+k*.882,2.158,.065,.028,14)
+        upper.cyl("Opal",1.218,.395+k*.882,2.137,.045,.021,13)
+
+
+def terrace_detail(a):
+    """Inset wing glazing, canted bulwarks, undercuts and softly radiused cap rails."""
+    for side in (-1,1):
+        # Curved topside of the beach club fairing into the side of the forward hull.
+        def fender(y):
+            t=max(0.,min(1.,(y-5.7)/4.8))
+            return side*(3.26+.872*t*t*(3-2*t))
+        ys=[5.7+.254*j for j in range(20)]+[13.739,14.631]
+        sections=[]
+        for j,y in enumerate(ys):
+            u=fender(y)
+            h=2.591 if j<21 else 2.53
+            sections.append([(u-side*dx,y,z) for dx,z in
+               ((.97,.088),(.254,.107),(.107,.367),(.074,.743),(.032,1.342),
+                (.005,2.109),(0,2.323),(.008,2.395),(.041,2.47),(.106,2.545),
+                (.227,h),(.972,h))])
+        a.loft("Polar",sections)
+        for z,r,m,off in [(.122,.112,"BootStripe",.213),(.285,.033,"MarineSteel",.132),
+                            (1.353,.051,"BootStripe",.015),(2.421,.021,"MarineSteel",.006)]:
+            rail(a,[(fender(y)-off*side,y,z) for y in ys],r,m,8)
+        # Sweeping exterior pillars bracket the two open-air lounges.
+        def fin(points,width):
+            a.loft("Polar",[[(x,y,h) for x,y in rounded(side*xx,v,width,d,width*.42,6)]
+                            for h,xx,v,d in points])
+        fin([(2.63,3.068,7.342,3.78),(2.822,3.084,7.353,3.324),(3.018,3.075,7.116,2.55),
+             (3.508,2.937,6.49,1.53),(4.175,2.83,5.783,1.172),(4.592,2.792,5.556,1.36),
+             (4.783,2.787,5.612,1.778),(4.988,2.794,5.946,2.869)],.195)
+        fin([(5.142,2.595,3.908,2.817),(5.43,2.58,3.797,2.127),(6.146,2.518,3.056,1.271),
+             (7.035,2.51,2.137,.923),(7.313,2.517,2.053,1.371),(7.581,2.502,2.142,2.339)],.165)
+        for h,y,dx,d in [(5.055,6.987,2.81,6.118),(7.666,3.219,2.744,6.634)]:
+            soft_band(a,"Polar",side*dx,y,h,.407,d,.314,.192,.086)
+            a.box("MarineSteel",side*(dx+.204),y,h+.018,.019,d-.365,.034)
+            a.box("StepLED",side*(dx-.143),y,h-.156,.04,d-.417,.031)
+        for y in (6.45,8.332,9.842):
+            a.cyl("MarineSteel",side*2.479,y,4.964,.129,.069,12)
+            a.cyl("Opal",side*2.479,y,4.918,.085,.034,12)
+        # Coved rails pick up the step lights at the waterline.
+        a.box("StepLED",side*2.297,18.388,.922,1.464,.026,.028)
+        a.box("Cove",side*3.387,17.656,1.342,.034,1.419,.026)
+        for y in (10.578,12.451,13.741):
+            a.cyl("MarineSteel",side*3.837,y,2.693,.085,.098,11)
+        for x in (.494,1.526,2.191):
+            a.cyl("Opal",side*x,9.788,4.996,.051,.024,12)
+            a.cyl("Opal",side*x,6.213,7.481,.051,.024,12)
+        # Cockpit ledges and the padded rear-facing enclosure on the upper sun deck.
+        for y in (3.398,5.891):
+            a.rod("MarineSteel",(side*2.361,y,7.813),(side*2.361,y,8.703),.021,8)
+        pillow(a,"Indigo",side*1.085,3.873,8.595,.541,.392,.138,180,.39)
+        deck_green(a,side*2.129,6.014,7.838,.631)
+    for z,y,w,d in [(4.939,9.89,5.734,.344),(7.48,6.466,5.232,.364),(10.034,4.206,4.432,.414)]:
+        soft_band(a,"LightWash",0,y,z,w,d,.067,.157,.021)
+        a.box("StepLED",0,y+.069,z-.036,w-.316,.057,.023)
+    # Polished two-level pedestal bar. All radii share the same elliptical datum.
+    def edge(t,k):
+        return (.575+k*1.682*sin(t),7.584-k*.692*cos(t))
+    def arc(m,inside,outside,z,d):
+        rings=[]
+        for i in range(53):
+            t=1.541*(2*i/52-1)
+            rings.append([(*edge(t,k),z+v) for k,v in
+                         [(inside,0),(outside,0),(outside,d),(inside,d)]])
+        a.loft(m,rings)
+    arc("PoolLiner",.729,1.046,5.314,.863)
+    arc("IceLED",1.025,1.068,5.363,.033)
+    arc("MarineSteel",.779,1.052,5.286,.069)
+    arc("MarineSteel",.562,1.193,6.115,.069)
+    arc("IceGlass",.561,1.185,6.184,.047)
+    arc("IceLED",1.078,1.119,6.104,.023)
+    for i in (-1,0,1):
+        x,y=edge(.592*i,.955)
+        stitched_stool(a,.565+.95*i,6.222+.118*abs(i),5.27,180+16*i)
+        stemware(a,x,y,6.231)
+        a.cyl("BrushedGold",x-.123,y,6.238,.067,.014,17)
+        a.cyl("Crystal",x-.123,y,6.308,.046,.147,12,.055)
+        a.cyl("Citrus",x-.123,y,6.284,.041,.089,18)
+        circle_band(a,"MarineSteel",x-.123,y,6.381,.055,.002,.003,20)
+        a.cyl("Lemon",x-.155,y,6.382,.039,.009,24)
+        a.cyl("Citrus",x-.155,y,6.387,.033,.002,24)
+    # Recessed strip outlining the open sky above the spa.
+    for i in (-1,1):
+        a.rod("MarineSteel",(i*2.356,8.242,5.29),(i*2.31,7.329,7.491),.055,12)
+    soft_band(a,"Polar",0,6.905,7.656,5.27,2.152,.224,.949,.088)
+    lip(a,"Cove",0,6.895,7.531,4.81,1.716,.841,.04,.019)
+    for i in range(8):
+        a.cyl("Opal",(i-3.5)*.496,7.381,7.526,.049,.026,11)
+
+
+def stern_club(a):
+    # Loft the tapered chines into broad fold-out terraces and a rounded swim step.
+    def outline(z,k):
+        return [(x*(.92+.08*k),y,z) for x,y in rounded(0,13.13,7.82,12.27,1.26,11)]
+    a.loft("BootStripe",[outline(-.78,0),outline(.25,.61)])
+    a.loft("Polar",[outline(.249,.61),outline(.396,.96),outline(.721,1)])
+    soft_band(a,"MarineTeak",0,13.837,.779,7.671,10.576,.122,1.154)
+    lip(a,"MarineSteel",0,13.13,.692,7.886,12.335,1.272,.08,.082)
+    for s in (-1,1):
+        m=s*3.531
+        soft_band(a,"Polar",m,11.767,1.704,1.126,7.182,1.654,.478,.14)
+        soft_band(a,"Polar",s*3.864,12.392,2.506,1.29,5.467,.217,.614)
+        soft_band(a,"MarineTeak",s*3.839,12.399,2.638,1.254,5.373,.067,.617,.018)
+        soft_band(a,"Polar",s*3.562,16.482,1.068,.537,3.798,.63,.248)
+        soft_band(a,"MarineSteel",s*3.571,16.776,1.272,.552,3.205,.102,.272)
+        for y in (17.625,17.894):a.cyl("MarineSteel",s*3.593,y,1.466,.045,.182)
+        a.rod("MarineSteel",(s*3.593,17.467,1.56),(s*3.593,18.054,1.56),.041)
+        for j in range(2):
+            a.box("IceLED",s*3.555,18.372,1.072+j*.078,.312,.023,.036)
+        for y in (10.138,12.092,14.321):
+            stanchion(a,(s*4.014,y,2.668),(s*4.014,y,3.569),True)
+        handrail(a,[(s*3.203,9.062,3.569),(s*4.013,10.14,3.569),
+                (s*4.013,14.333,3.569),(s*3.478,15.13,3.369),(s*3.478,17.498,1.794)],.042)
+        a.box("Crystal",s*3.992,12.222,3.089,.026,4.247,.83)
+        # Return the sloping rail to the transom and support its foot on deck.
+        stanchion(a,(s*3.478,15.159,1.382),(s*3.478,15.159,3.346),True)
+        stanchion(a,(s*3.478,17.488,1.391),(s*3.478,17.488,1.795),True)
+        a.mesh("Crystal",[(s*3.473,y,z) for y,z in ((15.185,1.574),(17.457,1.574),(17.457,1.729),(15.185,3.274))],[(0,1,2,3)])
+        # Low teak chaises and adjustable headrests looking over the water.
+        u=s*3.494
+        for v in (11.427,12.933):a.box("MarineSteel",u,v,2.763,.622,.092,.239)
+        a.deck("WalnutSilk",u,12.211,2.861,.803,2.067,.097,.099)
+        cushion(a,"Chalk",u,12.257,3.012,.806,2.017,.223)
+        pillow(a,"Quilt",u,11.546,3.333,.722,.584,.17,180,.648)
+        a.deck("Indigo",u,12.873,3.136,.808,.309,.021,.036)
+        deck_green(a,s*3.481,10.446,2.652,.865)
+        # Steps are 181 mm high, with a recessed amber nosing.
+        for j in range(10):
+            z=.84+(10-j)*.181
+            y=14.775+.27*j
+            a.box("Polar",s*2.506,y-.008,(z+.62)*.5,1.644,.254,z-.74)
+            a.box("MarineTeak",s*2.506,y,z-.030,1.648,.27,.060)
+            a.deck("StepLED",s*2.506,y+.132,z-.079,1.612,.028,.026,.012)
+            a.box("LightWash",s*2.506,y+.121,z-.136,1.621,.016,.082)
+        a.box("Cove",s*3.285,17.625,.906,.025,.567,.032)
+        a.box("MarineSteel",s*.735,19.132,.738,.076,.313,.232)
+        a.rod("MarineSteel",(s*.719,19.156,.722),(s*.719,20.261,-.348),.054)
+    for j in range(6):
+        a.box("MarineTeak",0,19.293+j*.186,.676-.183*j,1.411,.224,.047)
+    # Raised pool with a transparent transom and visible underwater lamps.
+    soft_band(a,"Polar",0,11.036,1.641,7.024,4.566,1.864,.644)
+    a.deck("Polar",0,8.121,2.488,6.648,1.464,.121,.152)
+    a.deck("MarineTeak",0,10.154,2.594,6.983,5.108,.112,.198)
+    for s in (-1,1):a.deck("MarineTeak",s*2.592,13.674,2.585,1.92,1.932,.13,.043)
+    plunge(a,0,14.838,1.188,3.237,4.958,.293,1.588,True)
+    a.deck("Polar",0,14.862,1.001,3.461,5.095,.392,.255)
+    a.box("Cove",0,17.394,.974,3.03,.032,.046)
+    for j in range(11):
+        x=(j-5)*.652
+        y=17.521+(.91 if abs(x)<2.92 else .613)
+        a.box("DeckSeam",x,y,.843,.009,1.73 if abs(x)<2.92 else 1.088,.004)
+    for s in (-1,1):
+        # Inlaid fender, sculpted cheek and chrome rubbing strip.
+        for h,m,r in [(1.452,"BootStripe",.067),(1.556,"MarineSteel",.025),(2.478,"MarineSteel",.042)]:
+            rail(a,[(s*3.272,7.3,h),(s*4.087,9.007,h),(s*4.087,14.275,h),(s*3.746,15.28,h-.5)],r,m)
+        rail(a,[(s*2.758,5.352,4.888),(s*3.036,7.785,3.254),(s*3.464,9.112,2.961)],.167,"Polar",12)
+        a.rod("MarineSteel",(s*2.636,9.864,2.676),(s*2.659,9.612,5.122),.081,12)
+    # Aft conversation area, paired pearl sofas, throw pillows, two low gloss tables.
+    sal=Model()
+    for sign in (-1,1):
+        sofa(sal,sign*1.233,10.393,180,2.288,"Chalk")
+        pillow(sal,"Indigo",sign*1.659,10.504,.749,.444,.447,.161,180+sign*17,.312)
+        pillow(sal,"Quilt",sign*.603,10.491,.725,.405,.427,.142,180-sign*14,.374)
+        sal.deck("WalnutSilk",sign*1.339,11.532,.421,1.342,.698,.096,.328)
+        sal.deck("Basalt",sign*1.339,11.532,.47,1.359,.703,.021,.303)
+        sal.cyl("MarineSteel",sign*1.339,11.532,.212,.144,.424)
+        refreshment(sal,sign*1.339,11.532,.486)
+    merge_piece(a,sal,(0,0,2.65))
+    # Upper terrace spans the saloon roof, leaving the port stairwell completely open.
+    for x,y,w,d in [(.79,8.23,4.097,4.021),(-1.997,9.679,1.558,1.098)]:
+        a.deck("Polar",x,y,5.123,w,d,.23,.134)
+        start=6.318 if x>0 else y-d/2+.012
+        end=y+d/2-.012
+        a.deck("MarineTeak",x,(start+end)/2,5.24,w-.04,end-start,.06,.108)
+    for s in (-1,1):
+        x=2.724*s
+        a.box("Crystal",x,7.712,5.699,.027,4.821,.82)
+        handrail(a,[(x,5.26,6.161),(x,9.978,6.161),(s*2.479,10.197,6.161),(0,10.197,6.161)],.044)
+        for y in (5.3,7.515,9.938):stanchion(a,(x,y,5.277),(x,y,6.161),True)
+        a.box("StepLED",s*1.682,10.169,5.023,1.783,.053,.03)
+        a.rod("MarineSteel",(s*2.424,5.416,5.201),(s*2.098,4.728,7.724),.085,13)
+        a.rod("MarineSteel",(s*2.061,5.692,7.81),(s*1.86,4.514,10.109),.075,13)
+        for j in range(5):
+            a.cyl("Opal",s*1.891,1.077+j*1.097,7.488,.054,.021,13)
+    a.box("Crystal",0,10.184,5.736,4.984,.026,.845)
+    # Half-round swim-up bar on the upper terrace.
+    plunge(a,.579,8.357,5.278,3.286,2.912,.922,.773)
+    for k in (-1,1):
+        u=.579+k*1.315
+        rail(a,[(u,8.948+.487*cos(i*pi/18),6.044+.467*sin(i*pi/18)) for i in range(19)],.023)
+        deck_green(a,.54+k*1.704,9.693,5.297,.617)
+    # Graduated white yacht decks with bullnose edges, recessed overheads and a hardtop.
+    for z,y,w,d,r in [(5.068,1.958,6.107,15.745,.94),(7.662,1.381,5.666,11.062,1.069),(10.194,.764,4.908,7.919,1.24)]:
+        if z<6:
+            # The upper stair opening cuts through the port edge.
+            for s in (-1,1):
+                a.deck("Polar",s*2.814,.256,z,.431,11.498,.327,.201)
+                a.box("Cove",s*2.803,.312,z-.176,.041,11.111,.036)
+            soft_band(a,"Polar",0,10.096,5.106,5.822,.446,.24,.215)
+            continue
+        soft_band(a,"Polar",0,y,z,w,d,.262,r,.104)
+        lip(a,"MarineSteel",0,y,z+.061,w+.025,d+.025,r,.033,.038)
+        lip(a,"StepLED",0,y,z-.145,w-.33,d-.33,r-.17,.041,.033)
+        soft_band(a,"MarineTeak",0,y,z-.136,w-.441,d-.441,.049,r-.216,.017)
+        lip(a,"Cove",0,y,z-.164,w-1.172,d-1.192,r-.59,.035,.026)
+    soft_band(a,"MarineTeak",0,1.335,7.807,5.317,10.584,.064,.948)
+    lip(a,"Polar",0,1.315,7.884,5.396,10.821,1.034,.099,.241)
+    lip(a,"Crystal",0,1.315,8.331,5.251,10.716,1.006,.019,.744)
+    lip(a,"SatinRail",0,1.315,8.728,5.303,10.773,1.029,.076,.068)
+    for s in (-1,1):
+        u=s*2.381
+        for v in (-2.601,.165,2.793,5.669):stanchion(a,(s*2.606,v,8.005),(s*2.606,v,8.728),True)
+        a.loft("Polar",[[(x,y,h) for x,y in rounded(s*xx,v,.357,w,.168)]
+                       for h,xx,v,w in [(7.826,2.46,-1.61,2.885),(8.639,2.336,-1.74,2.214),
+                                         (9.932,2.052,-.687,1.76),(10.172,1.984,-.602,1.923)]])
+        a.rod("MarineSteel",(s*2.269,2.019,7.853),(s*1.972,2.066,10.065),.059,10)
+        a.box("MarineGlass",s*2.439,-.747,8.902,.056,3.06,1.867)
+        a.deck("Polar",s*1.318,4.61,8.015,1.556,2.206,.318,.308)
+        cushion(a,"Chalk",s*1.318,4.61,8.243,1.493,2.173,.142)
+        cushion(a,"Quilt",s*1.318,3.898,8.369,1.398,.414,.204)
+        a.rod("MarineSteel",(s*2.606,3.044,5.234),(s*2.564,1.224,7.566),.071,11)
+        for y in (-1.512,1.411,3.071):a.cyl("Halo",s*1.461,y,10.016,.043,.021,10)
+    a.box("MarineGlass",0,-2.329,8.993,4.676,.089,2.155)
+    a.deck("PVCell",0,-1.546,10.354,3.049,2.15,.044,.255)
+    for j in range(8):a.box("MarineSteel",-1.314+j*.375,-1.543,10.381,.009,1.982,.004)
+    radar_arch(a,10.352)
+    # Stern ensign with modelled folds.
+    a.rod("MarineSteel",(-2.229,9.848,5.964),(-2.319,10.788,7.419),.025,9)
+    for j,m in enumerate(("Emerald","Sheets","Wine")):
+        p=[]
+        for i in range(7):
+            t=(j+i/6)/3
+            for k in (0,1):p.append((-2.325+1.042*t,10.778+.143*sin(11*t)-.25*k,7.41-.601*k-.281*t+.061*sin(t*9+k)))
+        a.mesh(m,p,[(i,i+1,i+3,i+2) for i in range(0,12,2)])
+
+
+def sky_terraces():
+    """Crescent hotel with offset suites, planted terraces and an elevated pool."""
+    a=Model()
+    a.deck("QuayStone",0,0,.375,174,60,3.91,17)
+    a.deck("HarbourSand",0,0,2.245,173.84,59.81,.404,17)
+    a.deck("LagoonShade",0,3,7.05,143,29,9.535,5.6)
+    for z in (2.692,6.358,11.916):a.deck("PearlStone",0,3,z,146,31,.679,5.731)
+    for j in range(-15,16):
+        a.box("HarbourPearl",4.372*j,-12.49,7.159,.494,.64,8.944)
+    # Daylight passes through the central void and across the sky bridge.
+    for side in (-1,1):
+        for pier in range(3):
+            x=side*(19.32+20.721*pier)
+            y=2+1.313*pier**2
+            n=(8,7,5)[pier]-(1 if side==1 and pier==1 else 0)
+            a.box("LagoonShade",x,y,11.92+n*5.712,13.12,19.111,n*11.5)
+            for j in range(n):
+                v=x+side*((-1)**j*(1.96+.217*pier))
+                yy=y+1.62*sin(pier*13+j*2+side)
+                w=19.86+.779*cos(j*2.1)
+                base=12.165+11.424*j
+                a.box("LagoonPane",v,yy,base+5.694,w-1.367,22.773,11.341)
+                for k in range(3):
+                    h=base+3.808*k
+                    a.box("PearlStone",v,yy,h,w,25.781,.497)
+                    a.box("Balcony",v,yy-12.584,h+.728,w-.394,.168,.993)
+                    a.box("Brass",v,yy-12.799,h+1.228,w-.354,.134,.077)
+                for s in (-1,1):a.box("HarbourPearl",v+s*(w-.538)/2,yy,base+5.679,.538,25.689,11.357)
+                for k in range(-2,3):a.box("HarbourSteel",v+k*3.427,yy-11.641,base+5.622,.186,.541,11.211)
+                if j%2:
+                    a.box("CoastPine",v,yy-12.155,base+.681,w*.572,.961,1.149)
+                if j==n-1:
+                    a.box("Porcelain",v,yy,base+11.528,w+.737,26.108,.722)
+                    a.box("CoastPine",v,yy,base+12.093,w-.844,23.12,.842)
+                    for k in (-1,1):
+                        a.box("Timber",v+k*5.461,yy,base+13.776,.368,15.24,3.794)
+                    a.box("PearlStone",v,yy,base+15.706,13.775,16.162,.574)
+    for k in range(2):
+        z=59.082+4.052*k
+        a.deck("PearlStone",0,1,z,28.48,25.813,.632,2.31)
+        a.box("LagoonPane",0,1,z+2.086,26.453,23.228,3.651)
+        for j in range(-5,6):a.box("Brass",2.083*j,-10.822,z+2,.132,.352,3.982)
+    a.deck("Porcelain",0,1,67.234,28.68,26.52,1.248,2.413)
+    a.deck("Lagoon",0,-4,67.969,25.83,15,.391,2.288)
+    for s in (-1,1):
+        a.box("CoastPine",s*46.5,-20,3.06,41.781,7.679,1.437)
+        a.box("Porcelain",s*25.29,-21,2.623,13.115,10.855,.353)
+    return a
+
+
+def marina_twist():
+    """A quarter turn of screened aluminium fins around a continuous glazed shaft."""
+    a=Model()
+    levels,pitch=72,3.05
+    def station(x,y,k):
+        t=pi*.5*k/levels
+        return (x*cos(t)-y*sin(t),y*cos(t)+x*sin(t),13.3+k*pitch)
+    def plate(k,b):
+        w,d,c=13.42+b,10.8+b,2.184
+        return [station(x,y,k) for x,y in ((-w+c,-d),(w-c,-d),(w,-d+c),(w,d-c),
+                                             (w-c,d),(-w+c,d),(-w,d-c),(-w,-d+c))]
+    a.loft("LagoonPane",[plate(j,-.42) for j in range(levels+1)])
+    for i in range(levels):
+        a.loft("HarbourPearl" if (i+1)%18 else "Porcelain",[plate(i,.47),plate(i+.112,.48)])
+        a.loft("Balcony",[plate(i+.114,.32),plate(i+.368,.32)],False)
+    # Vary the fin depth across the four elevations. The thin perforated
+    # screens are ribbons following the tangent, not rotated floor boxes.
+    for side in range(4):
+        half=10.99 if side%2==0 else 8.22
+        count=12 if side%2==0 else 9
+        for j in range(count+1):
+            u=half*(2*j/count-1)
+            b=.59 if j in (0,count) else (.368 if j%3==0 else .181)
+            def blade(dx,dy,k):
+                x,y=u+dx,-(10.8 if side%2==0 else 13.42)-dy
+                for v in range(side):x,y=-y,x
+                return station(x,y,k)
+            a.loft("HarbourPearl" if j%3==0 else "HarbourSteel",
+                   [[blade(dx,dy,k) for dx,dy in ((-b,.694),(b,.694),(b,.368),(-b,-.394))]
+                    for k in range(0,levels+1,3)])
+    roof=13.3+pitch*levels
+    a.loft("HarbourPearl",[plate(levels,.72),plate(levels+.384,.72)])
+    a.deck("HarbourShade",0,0,roof+2.92,18.1,20.1,3.55,1.93)
+    for j in range(5):a.box("HarbourSteel",0,0,roof+1.5+j*.714,18.52,20.42,.202)
+    for m,z,w,d,h in [("QuayStone",1.69,31,35,4.51),("LagoonShade",8.574,29,32,9.34),
+                        ("Porcelain",4.07,32.6,36,.49),("HarbourPearl",12.96,32.2,35.4,.916)]:
+        a.deck(m,0,0,z,w,d,h,4.282)
+    for s in (-1,1):
+        for i in range(-4,5):
+            a.box("Porcelain",i*2.66,s*16.17,8.39,.33,1.13,8.76)
+    # Cantilevered belvedere. Span is clear of the fairway and tender fingers.
+    for m,z,r,h in [("QuayStone",1.1,14,5.86),("PearlStone",4.062,14.46,.69),
+                    ("HarbourShade",1.04,14.12,.47)]:
+        a.cyl(m,0,-39,z,r,h,44)
+    for j in range(25):
+        t=pi*(1+j/24)
+        a.rod("MarineSteel",(14*cos(t),-39+14*sin(t),4.27),(14*cos(t),-39+14*sin(t),5.43),.074,5)
+    rail(a,[(14*cos(pi*i/24),-39+14*sin(pi*i/24),5.44) for i in range(24,49)],.09,"MarineSteel",6)
+    for j in (-1,1):
+        a.cyl("Porcelain",j*6.5,-45,4.76,1.14,.893,12,1.61)
+        a.cyl("CoastPine",j*6.5,-45,5.382,1.595,.563,12,1.41)
+    return a
+
+
+def promenade(a):
+    """Two-storey waterfront galleries with shaded terraces and floating docks."""
+    a.box("HarbourShade",0,-47.62,.757,199.91,.46,.669)
+    a.box("Porcelain",0,-47.61,3.572,199.92,.531,.301)
+    a.box("PearlStone",0,-31.29,4.081,177.19,18,.24)
+    for j in range(-3,4):
+        u=24.6*j
+        a.box("LagoonShade",u,-24,8.609,23.79,14.95,8.825)
+        for k in range(-3,4):
+            x=u+k*3.198
+            a.box("HarbourSteel",x,-31.57,8.521,.176,.295,8.718)
+            if (k+2*j)%4==0:
+                a.box("NightSuite",x+1.516,-31.589,6.285,2.45,.107,3.477)
+            if k in (-3,0,3):
+                a.box("QuayStone",x,-32.366,8.489,.668,2.212,8.74)
+            else:
+                a.box("LightWash",x,-31.816,8.109,2.86,.207,.096)
+        for z in (8.616,13.128):
+            a.box("PearlStone",u,-25.941,z,24.332,17.82,.481)
+            a.box("HarbourSteel",u,-34.878,z+.103,24.14,.124,.14)
+        a.box("Balcony",u,-34.606,9.389,23.846,.078,1.167)
+        a.box("MarineSteel",u,-34.61,9.985,23.9,.116,.1)
+        a.box("CoastPine",u,-32.995,13.611,21.12,1.348,.669)
+        for s in (-1,1):
+            x=u+5.34*s
+            cover=("SunCloth","ReefGlass","HarbourShade","Biscuit")[(j+2*s)%4]
+            a.loft(cover,[[(x+dx,y,z) for y,z in ((-33.29,8.32),(-37.33,7.565),(-37.33,7.331),(-33.29,8.14))]
+                          for dx in (-4.18,4.18)])
+            a.box(cover,x,-37.33,7.304,8.36,.088,.366)
+            for t in (-1,1):
+                a.cyl("Timber",x+t*3.978,-37.07,5.953,.093,3.524,6)
+                a.cyl("Timber",x+t*1.876,-36.81,4.658,.103,.94,6)
+                a.cyl("Porcelain",x+t*1.876,-36.81,5.123,.695,.091,9)
+                a.box("Biscuit",x+t*1.876,-37.715,4.472,1.46,.54,.462)
+                a.box("Timber",x+t*1.876,-38.012,4.77,1.53,.145,.777)
+            a.box("QuayStone",x+s*4.68,-36.609,4.545,1.44,5.003,.817)
+            a.box("CoastPine",x+s*4.68,-36.608,5.263,1.313,4.94,.671)
+    for j in range(25):
+        x=j*8.064-96.64
+        a.box("HarbourShade",x,-47.907,2.185,.444,.481,2.14)
+        a.box("QuayStone",x,-47.729,2.211,.892,.582,.302)
+    for j in range(14):
+        x=j*13.28-95.46
+        for s in (-1,1):a.box("HarbourShade",x+s*.986,-42.441,4.548,.131,.483,.42)
+
+
+def palm_palace():
+    """Crescent resort facing the water. The keyhole is an open structural vault."""
+    a=Model();rng=random.Random(428)
+    coral="CoralStucco";edge="RoseStone";glass="LagoonPane";dark="Spandrel"
+    def panel(m,x,y,z,w,h):
+        a.mesh(m,[(x-w/2,y,z-h/2),(x+w/2,y,z-h/2),(x+w/2,y,z+h/2),(x-w/2,y,z+h/2)],[(0,1,2,3)])
+    def crown(x,y,z,w):
+        a.box(edge,x,y,z,w*1.064,w*1.021,.705)
+        a.box(coral,x,y,z+w*.198,w*.68,w*.66,w*.411)
+        for s in (-1,1):
+            panel(dark,x,y+s*w*.331,z+w*.213,w*.247,w*.265)
+            a.box(edge,x,y+s*w*.32,z+w*.367,w*.78,.52,.46)
+        a.cyl("Patina",x,y,z+.409*w,.457*w,.052*w,8)
+        a.loft("Patina",[[(x+w*r*cos(i*pi/4+pi/8),y+w*r*sin(i*pi/4+pi/8),z+w*h) for i in range(8)]
+                  for r,h in [(.475,.418),(.399,.46),(.265,.5),(.154,.567),(.066,.726),(.006,.901)]])
+        a.cyl("Brass",x,y,z+.913*w,w*.018,w*.124,7)
+        for s in (-1,1):
+            for t in (-1,1):
+                a.cyl("RoseStone",x+s*w*.319,y+t*w*.318,z+.214*w,.046*w,.436*w,6,.029*w)
+                a.cyl("Patina",x+s*w*.319,y+t*w*.318,z+.509*w,.057*w,.179*w,7,.004*w)
+    def lancet(x,y,z,w,h):
+        p=[(x+w*u,y,z+h*v) for u,v in [(-.5,0),(.5,0),(.5,.63),(.31,.842),(0,1),(-.31,.842),(-.5,.63)]]
+        a.mesh(dark,p,[tuple(range(7))])
+        panel(glass,x,y-.045,z+h*.292,w*.72,h*.566)
+        # Recessed pointed fanlights with a projecting archivolt and paired lights.
+        a.mesh(edge,[(x+dx*w,y-.102,z+v*h) for dx,v in
+                ((-.5,.58),(-.43,.58),(-.34,.855),(-.281,.806),(0,1.004),(0,.931),
+                 (.34,.855),(.281,.806),(.5,.58),(.43,.58))],
+                [(i,i+1,i+3,i+2) for i in range(0,8,2)])
+        panel(edge,x,y-.112,z+h*.294,w*.033,h*.575)
+        panel(edge,x,y-.106,z+h*.59,w*.965,h*.047)
+        panel("Brass",x,y-.119,z+h*.762,w*.058,h*.23)
+    def block(x,y,w,h,n,pier=False,deep=24):
+        a.box(coral,x,y,h/2,w,deep,h)
+        front=y-deep/2; pitch=w/n;rows=int((h-10)/3.534)
+        for z,width,t in [(6.31,.42,.76),(h-.64,1.19,.879),(h+.117,1.96,.423)]:
+            a.box(edge,x,y,z,w+width,deep+width,t)
+        for k in range(n):
+            u=x-w*.5+(k+.5)*pitch
+            panel(dark,u,front-.092,(h+4)/2,pitch*.756,h-9.72)
+            for j in range(rows):
+                z=7.11+j*3.532
+                panel(rng.choice([glass,glass,"LagoonPane","LagoonShade","SeaCurtain","NightSuite"]),u,front-.212,z+1.618,pitch*.597,2.392)
+                panel("Balcony",u,front-.813,z+.643,pitch*.734,.684)
+                panel(edge,u+.203*pitch,front-.394,z+1.629,.063,2.432)
+                panel(dark,u,front-.869,z+.264,pitch*.767,.079)
+                if (k+j*7)%9==1:
+                    a.box("CoastPine",u-.109*pitch,front-.922,z+.561,pitch*.291,.381,.463)
+                if (k+j)%3:
+                    panel("SeaCurtain" if (k+j)%4 else "NightSuite",u-.211*pitch,front-.317,z+1.613,pitch*.098,2.281)
+                if (k*11+j*3)%13==0:panel("LightWash",u,front-.461,z+2.882,pitch*.278,.107)
+            lancet(u,front-.181,h-5.166,pitch*.748,4.29)
+            if not pier:lancet(u,front-.18,1.21,pitch*.751,4.815)
+        for i in range(n+1):
+            u=x-w/2+i*pitch
+            a.box(edge if i in (0,n) else coral,u,front-.467,(h+1)*.5,.325 if i not in(0,n) else .687,1.074,h-1.23)
+        for j in range(rows):
+            z=7.04+j*3.532
+            a.box(coral,x,front-.502,z,w,1.183,.418)
+            a.box(edge,x,front-.988,z+.224,w,.249,.086)
+            panel("Brass",x,front-.956,z+1.012,w-.127,.111)
+            if not j%4:a.box(edge,x,y,z-.184,w+.517,deep+.64,.321)
+        for s in (-1,1):
+            u=x+s*(w/2+.05)
+            for j in range(int(deep/4)):
+                a.box(glass,u,y-deep/2+2+j*4,(h-1)*.5,.135,2.916,h-7.855)
+            for j in range(rows):
+                a.box(coral,u,y,7.07+j*3.532,.846,deep,.6)
+        if pier:
+            for k in (-1,1):a.box(edge,x+k*(w/2-.73),front-.875,h*.515,.664,1.13,h*.975)
+            a.box(coral,x,front-.81,h-6.049,w-.752,.913,11.713)
+            for t in (-1,1):
+                for jj in range(6):
+                    panel(edge,x+t*w*.354,front-1.37,h-9.03+jj*1.138,.362,.858)
+            lancet(x,front-1.29,h-10.989,w*.484,9.865)
+            crown(x,y-1,h+.65,w)
+    for s in (-1,1):
+        # Fan the lower wings towards the shore. Tower positions follow the parapet.
+        for x,y,w,h,n,post,depth in [
+             (29,0,15,90,3,1,33),(57,1,41,75,10,0,25),
+             (81,0,9,78,2,1,29),(92,-.7,14,71,3,0,23),
+             (104,-2,10,81,2,1,33),(116,-5,14,61,3,0,23),
+             (127,-10,9,69,2,1,26),(138,-15,14,58,3,0,25),
+             (150,-18,11,63,2,1,31),(164,-19,18,47,4,0,23),
+             (179,-22,13,53,3,1,27)]:
+            block(s*x,y,w,h,n,post,depth)
+        for j in range(3):
+            u=s*(152+j*29)
+            a.box(coral,u,-37,5.412,31,19,10.414)
+            a.box(edge,u,-37,10.538,32,19.721,.748)
+            for k in range(-2,3):lancet(u+k*5.91,-46.584,1.855,4.54,7.61)
+        crown(s*127,-22,69.18,5.7)
+        a.box(coral,s*21.5,0,31,2.55,23,62)
+    # Continuous inner surface and two recessed mouldings of the pointed ogee.
+    profile=[(16.27,0),(16.27,21.12),(14.871,22.806),(16.459,24.941)]
+    for i in range(29):
+        t=i/28
+        profile.append((16.459*(1-t)**3+3*24.2*t*(1-t)**2+3*18.7*t*t*(1-t),24.941*(1-t)**3+3*37*t*(1-t)**2+3*50.1*t*t*(1-t)+60.206*t**3))
+    for s in (-1,1):
+        for (x,z),(xx,zz) in zip(profile,profile[1:]):
+            if abs(z-zz)<.00001:continue
+            for Y in (-11.604,11.604):
+                a.mesh(coral,[(s*x,Y,z),(s*21.94,Y,z),(s*21.94,Y,zz),(s*xx,Y,zz)],[(0,1,2,3)])
+            a.mesh("Vault",[(s*x,-11.6,z),(s*x,11.6,z),(s*xx,11.6,zz),(s*xx,-11.6,zz)],[(0,1,2,3)])
+        for off,m,r in [(0,edge,.519),(1.1,"Vault",.245),(1.821,edge,.205)]:
+            rail(a,[(s*(x+off),-11.76,z) for x,z in profile],r,m,7)
+    a.box(coral,0,0,66.574,45.663,23.311,12.75)
+    a.box(edge,0,0,61.953,46.115,24,.923)
+    a.box(edge,0,0,73.173,46.37,24.249,1.274)
+    a.box(dark,0,-11.776,68.842,43,.656,5.716)
+    for j in range(-6,7):
+        a.box(coral,j*3.326,-12.264,68.764,.587,1,5.92)
+        a.box(edge,j*3.326,-12.94,66.015,.49,1.983,1.631)
+    for j in range(-5,6):lancet(j*3.326+1.663,-13.018,66.437,2.51,4.935)
+    for s in (-1,1):
+        for j in range(8):
+            x=s*(8.38+j*1.765)
+            z=61.278-j*1.626
+            a.mesh(edge,[(x,-11.828,z+.55),(x+.49,-11.828,z),(x,-11.828,z-.55),
+                         (x-.49,-11.828,z)],[(0,1,2,3)])
+        rail(a,[(s*(x+.544),-11.924,z) for x,z in profile],.077,"LightWash",5)
+    a.cyl(coral,0,0,75.231,10.6,3.365,22)
+    def dome(x,y,z,r):
+        a.cyl(edge,x,y,z,r*1.062,r*.092,36)
+        a.loft("Patina",[[(x+r*f*cos(i*pi/22),y+r*f*sin(i*pi/22),z+r*h) for i in range(44)]
+                              for f,h in [(1,.016),(.884,.147),(.642,.242),(.433,.302),(.235,.369),(.044,.449)]])
+        for j in range(16):
+            t=j*pi/8
+            rail(a,[(x+r*f*cos(t),y+r*f*sin(t),z+r*h) for f,h in [(1,.03),(.86,.177),(.52,.29),(.073,.456)]],r*.009,"Brass",5)
+        a.cyl("Brass",x,y,z+.497*r,.019*r,.283*r,8,.005*r)
+    dome(0,0,76.995,11.11)
+    a.cyl(coral,0,-18.5,7.584,23.136,15.016,36)
+    a.cyl(glass,0,-18.5,7.283,23.211,10.211,36)
+    for j in range(20):
+        t=pi*(1+j/19)
+        a.cyl(edge,23.167*cos(t),-18.5+23.167*sin(t),7.505,.615,14.54,8)
+    dome(0,-18.5,15.15,23.15)
+    for side in (-1,1):
+        for j in range(3):
+            x=(42+j*31)*side;y=-27-.78*j*j
+            a.box(coral,x,y,5.98,32,18,11.717);a.box(edge,x,y,11.741,32.37,18.719,.773)
+            for k in range(6):lancet(x-13.15+k*5.25,y-9.202,1.32,4,8.727)
+            if j!=1:dome(x,y,12.311,8.316)
+    # Low colonnade, curved approach and reflecting basins around the rotunda.
+    for j in range(19):
+        t=pi*(1+(j+.5)/19)
+        a.box("RoseStone",23.98*cos(t),-18.5+23.98*sin(t),13.783,1.93,4.26,.816,t*180/pi)
+        a.box("LightWash",23.33*cos(t),-18.5+23.33*sin(t),12.275,.32,2.28,.279,t*180/pi)
+    for s in (-1,1):
+        for j in range(8):
+            x=s*(124+j*10.85)
+            a.box("Timber",x,-65.5,4.92,7.334,6.108,.382)
+            a.box("SunCloth",x,-65.5,5.234,7.12,5.993,.229)
+            for dx in (-3.3,3.3):
+                a.box("Timber",x+dx,-65.5,3.15,.292,5.84,3.529)
+                a.box("SunCloth",x+dx*.813,-65.5,2.63,.261,5.454,2.798)
+    # Sloping wet sand, pool, boardwalk, palm garden and individual chaises.
+    a.deck("Sand",0,15,-1.441,479,223,3.995,39,steps=18)
+    a.deck("Lawn",0,0,.74,428,143,1.213,21)
+    a.deck("Limestone",0,-54,1.471,168,34,.274,16)
+    for k in (-1,1):
+        a.deck("Lagoon",k*30,-53.491,1.64,75.866,26,.12,12)
+        a.deck("Limestone",k*101,-76.241,.639,6.125,39,.18,.863)
+    for j in range(50):
+        x=(j-24.5)*7.38
+        for k in range(2):
+            if abs(x)<11 and k==0:continue
+            y=-89+8*k+1.17*sin(j*.343)
+            a.cyl("Timber",x,y,1.896,.064,2.714,6)
+            a.cyl("SunCloth" if (k+j)%4 else "ReefGlass",x,y,3.11,2.019,.72,10,.11)
+            for s in (-1,1):a.box("Porcelain",x+1.234*s,y-1.36,.856,.866,2.242,.319)
+    return a
+
+
+def sail_hotel():
+    """Jumeirah offshore hotel, scaled to the compressed coast. Z up, lagoon to -Y."""
+    a=Model()
+    # Stepped breakwater, porte-cochere and a curving approach from shore.
+    for z,r,h,m,rt in ((.62,78,4.7,"QuayStone",73),(3.41,73,1.12,"Porcelain",72),
+                        (4.16,70,.63,"CoastPine",70),(4.53,63,.29,"HarbourSand",63)):
+        a.cyl(m,0,0,z,r,h,64,rt)
+    for i in range(52):
+        angle=2*pi*i/52
+        a.deck("HarbourPearl",74*cos(angle),74*sin(angle),1.135,3.3,8.56,2.28,.86,i*360/52)
+    for i in range(12):
+        x=9*(1-cos(i*.25))
+        a.box("QuayStone",x,65+i*9,3.89,11,9.65,1.2,-14*sin(i*.25))
+        if i%2==0:a.cyl("HarbourPearl",x,65+i*9,1.5,1.6,4,10)
+    for x,y,w,d,h in ((0,0,105,73,10),(8,0,89,76,14),(-12,-29,58,33,8)):
+        a.deck("LagoonShade",x,y,4.6+h/2,w,d,h,13)
+        for k in (0,.5,1):a.deck("Porcelain",x,y,4.64+h*k,w+3.7,d+3.7,1.41,14)
+    # Smooth taper of the blue curtain wall. Separate continuous white bows project
+    # in front of the glazing and join the spine just below the beacon.
+    def span(t):
+        back=26+4*t
+        width=73*(1-t**1.56)+5
+        return back-width,back,27*(1-.71*t**2)
+    def panel(u,t,s):
+        l,r,w=span(t)
+        return (l+(r-l)*u,s*w*(.705+.295*sin(pi*u)),12+t*173)
+    for s in (-1,1):
+        wall=[[panel(j/8,i/48,s) for j in range(9)] for i in range(49)]
+        a.mesh("SailBlue",[p for row in wall for p in row],
+               [(k,k+1,k+10,k+9) if s<0 else (k,k+9,k+10,k+1)
+                for i in range(48) for j in range(8) for k in [i*9+j]])
+        for row in wall[1:46]:
+            a.loft("HarbourPearl",[[p,(p[0],p[1]+s*.47,p[2]),(p[0],p[1]+s*.47,p[2]+.36),(p[0],p[1],p[2]+.36)] for p in row])
+        for j in range(1,16):
+            rail(a,[(x,y+s*.19,z) for x,y,z in (panel(j/16,k/16,s) for k in range(17))],.113,"HarbourSteel",5)
+        for u in (.14,.86):
+            rail(a,[panel(u,i/24,s) for i in range(25)],.63,"HarbourSteel",6)
+        def exo(u,t,offset=0):
+            x,y,z=panel(u,t,s)
+            return (x,s*(span(t)[2]+5.8+offset),z)
+        for v,r in ((0,2.73),(1,2.48),(.056,.93)):
+            rail(a,[exo(v,i/32) for i in range(33)],r,"Polar",10)
+        # Suspended diagonal spars and ties at each sky lobby.
+        for j,(t,b) in enumerate(zip((.027,.237,.457,.663,.82),(.237,.457,.663,.82,.945))):
+            rail(a,[exo(j%2,t),exo(1-j%2,b)],1.63,"Polar",9)
+            for u in (0,1):rail(a,[panel(u,t,s),exo(u,t,1)],1.78,"Porcelain",8)
+            rail(a,[exo(0,t),exo(1,t)],.53,"Porcelain",6)
+            rail(a,[exo(0,t,-.612),exo(1,t,-.612)],.15,"LightWash",5)
+            for k in range(1,4):
+                f=t+(b-t)*k/4
+                u=k*.25 if j%2==0 else 1-.25*k
+                rail(a,[panel(u,f,s),exo(u,f)],.372,"HarbourPearl",6)
+                rail(a,[exo(u,f,-.15),exo(u,t)],.129,"HarbourSteel",5)
+        rail(a,[exo(1,.93),(32,s*8,196),(34,s*1.6,209)],2.16,"Polar",10)
+    # Tensioned fabric wrapping the open atrium, curved in two directions.
+    for side in (0,1):
+        def endwall(j,i):
+            t=i/48
+            x,y,z=panel(side,t,1)
+            k=j/12*2-1
+            return (x+(-1 if not side else 1)*(1-k*k)*(6.7 if not side else 2.2)*(1-.78*t),k*y,z)
+        end=[[endwall(j,i) for j in range(13)] for i in range(49)]
+        a.mesh("SailSilk" if side==0 else "SailBlue",[p for row in end for p in row],
+               [(k,k+13,k+14,k+1) if not side else (k,k+1,k+14,k+13)
+                for i in range(48) for j in range(12) for k in [i*13+j]])
+        for row in end[2::3]:rail(a,row,.29,"HarbourPearl",5)
+        for j in range(2,12,2):
+            rail(a,[(x+(.16 if side else -.16),y,z) for x,y,z in [row[j] for row in end[::2]]],
+                 .18,"HarbourSteel" if side else "HarbourPearl",5)
+        for s in (-1,1):
+            rail(a,[panel(side,i/24,s) for i in range(25)],1.2,"Porcelain",8)
+    # Cantilevered restaurant at the seaward bow, helipad and its supporting Y.
+    for x in (-13,2):a.rod("Polar",(x,0,129),(-32,0,149),2.5,10)
+    for m,z,w,d,h in [("HarbourPearl",149,36,51,1.8),("SailBlue",152.28,36,50,5),
+                      ("Polar",155.33,39,54,1.38)]:
+        a.deck(m,-30,0,z,w,d,h,10)
+    # Glazed sky restaurant, bridge, clamshell soffit and radial metal transoms.
+    a.loft("HarbourPearl",[[(x,y,z) for x,y in rounded(-29,0,w,d,r,8)]
+                            for z,w,d,r in ((144.06,13,19,6),(146.635,27,38,11),(148.36,36,51,10))])
+    for m,z,w,d,h in [("Polar",149.1,25,13,1.52),("SailBlue",152.14,25,12,4.86),
+                      ("HarbourPearl",155.09,25,13.22,1.02)]:
+        a.box(m,-.816,0,z,w,d,h)
+    for x,y in rounded(-30,0,36.37,50.37,10,8):
+        a.rod("HarbourSteel",(x,y,149.68),(x,y,154.83),.183,6)
+    for s in (-1,1):
+        for k in range(8):
+            a.box("HarbourSteel",-12+3*k,s*6.09,152.13,.171,.26,4.88)
+        a.rod("Polar",(27,11*s,137),(53,s*5,155),2.02,10)
+        a.rod("Polar",(26,10*s,145),(45,s*9,155),1.14,10)
+        a.rod("HarbourSteel",(30,4*s,174),(53,s*13,156.25),.217,6)
+        a.rod("Polar",(27,4*s,156),(46,4*s,156),.817,9)
+        for k in range(12):
+            x=-47+k*6.736
+            a.box("Porcelain",x,s*36.53,9.53,.565,1.16,9.7)
+    a.box("Patina",37,0,157,18,7.55,.813)
+    a.cyl("Polar",54,0,156,14.74,2.92,44,17)
+    a.cyl("Patina",54,0,157.62,16.47,.44,44)
+    for dx in (-3,3):a.box("Porcelain",54+dx,0,157.942,1.31,10,.18)
+    a.box("Porcelain",54,0,157.93,5,1.25,.15)
+    rail(a,[(54+12*cos(i*pi/20),12*sin(i*pi/20),157.978) for i in range(41)],.316,"Porcelain",6)
+    a.cyl("Porcelain",30,0,183,6.1,24,14,3.6)
+    a.cyl("Polar",33,0,205,1.832,43,10,.363)
+    a.cyl("StepLED",33,0,226.62,.462,.68,9)
+    return a
+
+
+def corniche():
+    """Ribbed mid-rise, rounded residential balconies, blue glazing and a shaded retail arcade."""
+    a=Model()
+    for i,(x,w,h,depth,offset) in enumerate([(-72,32,96,28,0),(-31,33,148,32,6),(16,46,112,37,0),(61,30,181,31,8)]):
+        wall=["QuayStone","Porcelain","PearlStone","HarbourPearl"][i]
+        a.deck("LagoonPane",x,offset,h/2,w,depth,h,5,steps=5)
+        for j in range(int(h/3.581)):
+            z=j*3.581+1.42
+            # Sinuous balconies and setback smoke-glass balustrades.
+            bump=1.36*sin(.389*j+i*2.74)
+            width=w+3.8+1.084*cos(.393*j)
+            if i%2:
+                a.deck(wall,x+bump,offset,z,width,depth+4.441,.352,6.23,steps=3)
+                a.deck("Balcony",x+bump,offset,z+.667,width-.56,depth+3.892,.806,6.16,steps=3)
+            else:
+                a.box(wall,x,offset,z,width-1.208,depth+2.199,.367)
+                a.box("HarbourShade",x,offset-depth*.5-.738,z+.806,w,.142,.749)
+        for s in (-1,1):
+            a.deck(wall,x+s*(w*.5-2.45),offset,h*.487,3.15,depth+2.525,h*.978,.781)
+            a.deck("HarbourSteel",x+s*(w*.5-2.43),offset-depth*.5-1.372,h*.5,1.24,.498,h,.143)
+        for j in range(10):
+            u=x+w*(j-4.5)*.078
+            a.box("HarbourSteel",u,offset,h*.5,.221,depth+.44,h)
+            for k in range(2,int(h/3.581)-1):
+                if (j*139+k*31+i)%7 not in (0,1):continue
+                z=1.42+k*3.581
+                v=offset-depth*.5-.238
+                m="NightSuite" if (j+k*5+i)%4==1 else "SeaCurtain"
+                a.mesh(m,[(u+dx,v,z+y) for dx,y in ((.185,1.06),(.078*w-.27,1.06),(.078*w-.27,3.199),(.185,3.199))],[(0,1,2,3)])
+        a.deck(wall,x,offset,h,w+1.948,depth+2.18,.932,3.88)
+        a.deck("LagoonShade",x,offset,h+3.141,w*.72,depth*.733,6.214,3.136)
+        a.box(wall,x,offset,h+6.297,w*.741,depth*.754,.665)
+        a.box(wall,x,offset,h+7.63,w*.328,depth*.355,2.67)
+        for s in (-1,1):
+            for j in range(4):
+                a.box("HarbourSteel",x,offset+s*depth*.373,h+1.055+j*1.18,w*.634,.308,.3)
+            if i%2:
+                a.rod(wall,(x+s*w*.304,offset,h+5.768),(x+s*w*.229,offset,h+14+4*i),.501)
+                a.box(wall,x+s*w*.24,offset,h+9,1.24,depth*.548,6.23)
+            if i==1:
+                a.rod("HarbourSteel",(x+s*w*.229,offset,h+6.47),(x,offset,h+22),.341)
+        if i==3:
+            a.cyl("HarbourSteel",x,offset,h+12,8.223,8.78,22,6.17)
+            a.cyl("Porcelain",x,offset,h+20,6.322,8.78,22,1.15)
+            a.cyl("HarbourSteel",x,offset,h+29,.817,15.8,10,.241)
+        if i==2:
+            for k in range(-2,3):
+                a.box("HarbourPearl",x+6.8*k,offset-19.98,h*.49,.516,1.57,h)
+    promenade(a)
+    a.box("QuayStone",0,-4,1.733,200,87,4.299)
+    a.box("Lawn",0,-34,3.966,199.951,14.545,.247)
+    a.box("PearlStone",0,-45,4.124,199.984,7.286,.482)
+    for j in range(80):
+        x=j*2.5-98.736
+        a.rod("MarineSteel",(x,-47.426,4.331),(x,-47.819,5.377),.047,6)
+    for j in range(4):a.box("MarineSteel",0,-47.521-.099*j,4.563+.278*j,200,.049,.061)
+    for j in range(15):
+        x=j*13.28-93
+        a.cyl("HarbourShade",x,-41.288,6.012,.087,4.117,8)
+        a.cyl("Opal",x,-41.286,8.171,.308,.414,8,.22)
+        a.box("Timber",x-2.46,-42.437,4.81,2.6,.542,.261)
+        a.box("Timber",x-2.46,-42.133,5.016,2.621,.182,.695)
+    return a
+
+def swimmer(dolphin):
+    """Swimming in local +X. Horizontal flukes for the pod, vertical lunate tails for fish."""
+    a=Model()
+    def fin(m,p):
+        # Lens-shaped fin with a crisp trailing edge.
+        c=[sum(v[i] for v in p)/len(p) for i in range(3)]
+        side=2 if abs(c[1])>.1 else 1
+        a.mesh(m,p+[tuple(v+(.032 if i==side else 0) for i,v in enumerate(c)),
+                    tuple(v-(.032 if i==side else 0) for i,v in enumerate(c))],
+               [(i,(i+1)%len(p),len(p)) for i in range(len(p))]+
+               [((i+1)%len(p),i,len(p)+1) for i in range(len(p))])
+    if dolphin:
+        frames=[(-1.54,.039,-.058),(-1.29,.071,-.062),(-.91,.127,-.049),(-.62,.181,-.005),
+                (-.24,.257,.031),(.19,.293,.048),(.529,.272,.061),(.669,.247,.058),(.731,.237,.047),
+                (.839,.194,.028),(.899,.153,.009),(.946,.101,-.023),(.986,.069,-.044),(1.036,.057,-.048),(1.187,.042,-.037),(1.23,.013,-.036)]
+    else:
+        frames=[(-.442,.017,.003),(-.357,.043,.006),(-.257,.086,.009),(-.128,.126,.016),
+                (.058,.149,.024),(.192,.137,.017),(.268,.115,.016),(.364,.066,-.011),(.425,.012,-.024)]
+    for mat,start,end in [("Cetacean" if dolphin else "BlueBack",0,10),("Pewter",10,15),("PearlBelly",15,24)]:
+        n=end-start+1
+        a.mesh(mat,[(x,r*sin(t*pi/24)*s*(.864 if dolphin else .539),z+r*sin(pi/2-t*pi/24)) for s in (-1,1)
+                    for x,r,z in frames for t in range(start,end+1)],
+               [([i,i+n,i+n+1,i+1] if s else [i+1,i+n+1,i+n,i]) for s in (0,1)
+                 for j in range(len(frames)-1) for k in range(n-1) for i in [s*len(frames)*n+j*n+k]])
+    if dolphin:
+        fin("Cetacean",[(.023,0,.282),(-.128,0,.422),(-.237,0,.503),(-.339,0,.546),(-.465,0,.58),(-.43,0,.547),
+                        (-.402,0,.479),(-.398,0,.414),(-.41,0,.35),(-.471,0,.285),(-.568,0,.184)])
+        for s in (-1,1):
+            fin("Cetacean",[(.546,s*.171,.03),(.475,s*.298,-.011),(.159,s*.576,-.234),
+                          (-.051,s*.65,-.312),(.086,s*.411,-.103),(.212,s*.205,-.049)])
+            fin("Cetacean",[(-1.185,0,-.055),(-1.268,s*.223,-.066),(-1.381,s*.37,-.074),(-1.493,s*.439,-.084),
+                          (-1.653,s*.509,-.101),(-1.595,s*.442,-.091),(-1.549,s*.367,-.082),(-1.528,s*.277,-.078),(-1.544,s*.16,-.068),(-1.609,s*.041,-.062)])
+            marine_bulb(a,"BootStripe",.72,s*.201,.029,.038,.015,.026)
+            marine_bulb(a,"Glint",.736,s*.214,.034,.007,.004,.006,8,4)
+            rail(a,[(.799,s*.167,-.055),(.921,s*.097,-.079),(1.061,s*.049,-.068),(1.202,s*.028,-.042)],.006,"BootStripe",5)
+        marine_bulb(a,"BootStripe",.432,0,.33,.034,.045,.007,10,5)
+    else:
+        for sign in (-1,1):
+            fin("FinGold",[(-.365,0,0),(-.49,0,.134*sign),(-.642,0,.201*sign),(-.511,0,.038*sign),(-.491,0,0)])
+            fin("FinGold",[(.137,0,.144*sign),(-.131,0,.203*sign),(-.252,0,.091*sign)])
+            s=sign
+            fin("Pewter",[(.195,.069*s,.011),(.125,.133*s,-.023),(-.091,.188*s,-.096),(.058,.09*s,-.036)])
+            for m,r,y in [("FinGold",.034,.053),("BootStripe",.025,.059),("Glint",.009,.071)]:
+                marine_bulb(a,m,.278,s*y,.034,r,r*.4,r,10,5)
+            rail(a,[(.236,.044*s,.108),(.201,.074*s,.043),(.214,.071*s,-.05),(.256,.026*s,-.081)],.005,"BlueBack",5)
+            rail(a,[(-.34,s*.025,.012),(-.135,s*.065,.042),(.062,s*.079,.043),(.198,s*.074,.039)],.006,"FinGold",5)
+    return a
+
+def marine_scene(stage,models,library):
+    # Real, independently animated meshes in each USD export. Swimming direction is local -Y.
+    main="/World/"+MARINA+"/Offshore_Yacht_01"
+    # Local lights inherit the boat transform throughout the cruise.
+    for vessel in [main,"/World/"+MARINA+"/"+BOARDING]:
+        for i,(x,y,z,w,d,flux,c) in enumerate([
+                (0,9.314,4.917,3.85,1.179,291,(1,.584,.296)),
+                (.55,6.619,7.406,3.38,.782,333,(1,.743,.462)),
+                (0,3.184,9.953,3.13,.77,306,(1,.53,.264)),
+                (0,14.365,2.637,1.41,2.46,141,(.154,.686,1.))]):
+            lamp=UsdLux.RectLight.Define(stage,vessel+f"/DeckLighting/Indirect_{i+1}")
+            lamp.AddTranslateOp().Set(Gf.Vec3d(x,y,z))
+            lamp.CreateWidthAttr(w);lamp.CreateHeightAttr(d);lamp.CreateIntensityAttr(flux)
+            lamp.CreateColorAttr(Gf.Vec3f(*c));lamp.CreateSpecularAttr(.144)
+            UsdLux.ShadowAPI.Apply(lamp.GetPrim()).CreateShadowEnableAttr(True)
+    origin=main+"/BowWave"
+    for tag,count in (("Bottlenose",3),("Trevally",8)):
+        for j in range(count):
+            path=origin+"/"+tag+"_"+str(j+1)
+            xform=UsdGeom.Xform.Define(stage,path)
+            tr=xform.AddTranslateOp();rot=xform.AddRotateXYZOp()
+            mesh=UsdGeom.Xform.Define(stage,path+"/Body").GetPrim()
+            if j:
+                mesh.GetReferences().AddInternalReference(origin+"/"+tag+"_1/Body")
+                mesh.SetInstanceable(True)
+            else:author_meshes(stage,path+"/Body",models[tag],library)
+            fish=tag=="Trevally"
+            for f in range(0,1801,4 if not fish else 8):
+                t=f/30
+                phase=(t*(.35 if fish else .226)-(.114 if fish else .227)*j+.158)%1
+                u=phase*(3.052 if fish else 2.272)
+                h=(-.376+(.871 if fish else 1.584)*4*u*(1-u)) if u<1 else -.376-.314*sin((phase-(1/(3.052 if fish else 2.272)))*pi)
+                x=(5.332+.489*(j%4) if fish else 6.284+1.311*j)+.269*sin(t*pi*.8+j)
+                y=(-13.31-j*.412 if fish else -8.151-j*3.431)-sin(2*pi*phase-1.461)*2.27
+                tr.Set(Gf.Vec3d(x,y,h),f)
+                rot.Set(Gf.Vec3f(0,(u-.5)*108 if u<1 else 0,-90+5.641*sin(t*2*pi+j)),f)
+    for name,xyz,aim,lens in [("SternPoolCam",(7.44,39.18,9.311),(0,8.08,4.841),26),
+                             ("SeaTerraceCam",(-2.707,13.24,4.221),(0,10.23,3.329),17),
+                             ("PoolBarCam",(-.885,3.96,6.93),(.78,7.803,6.024),16),
+                             ("BowLifeCam",(13.761,-10.11,2.128),(6.586,-12.115,.623),21)]:
+        cam=UsdGeom.Camera.Define(stage,main+"/"+name)
+        cam.CreateClippingRangeAttr(Gf.Vec2f(.043,4900))
+        cam.CreateHorizontalApertureAttr(36);cam.CreateVerticalApertureAttr(22.5)
+        cam.CreateFocalLengthAttr(lens)
+        cam.AddTransformOp().Set(Gf.Matrix4d().SetLookAt(Gf.Vec3d(*xyz),Gf.Vec3d(*aim),Gf.Vec3d(0,0,1)).GetInverse())
 
 
 def patrol_vehicle():
@@ -1053,14 +2380,14 @@ def guard():
 
 
 def wake_yacht():
-    a=yacht(True)
+    a=Model()
     for side in (-1,1):
         for i in range(3):
             pts=[]
             for j in range(21):
                 k=j/20
-                x=side*(2.8+9*k+1.08*i+.337*sin(j*.76))
-                pts.extend([(x,6+24*k,.042),(x+side*(.53+.21*sin(j)),6+24*k,.056)])
+                x=side*(3.8+9*k+1.08*i+.337*sin(j*.76))
+                pts.extend([(x,14+24*k,.042),(x+side*(.53+.21*sin(j)),14+24*k,.056)])
             a.mesh("Foam",pts,[(k,k+1,k+3,k+2) for k in range(0,40,2)])
     return a
 
@@ -1254,10 +2581,10 @@ def pillow(a,m,x,y,z,w,h,depth,yaw=0,lean=.198):
     a.mesh(m,verts,faces)
 
 
-def coverlet(a,x,y,z,length,width,material,throw=False,angle=0):
+def coverlet(a,x,y,z,length,width,material,throw=False,angle=0,trim="Wine",density=1):
     # Drape the linen in one piece over the top, sides and foot of the bed.
     # The same mesh is visible from the balcony as from the bedroom.
-    nx,ny=31,41
+    nx,ny=31*density,41*density
     vertices,faces=[],[]
     def roll(u,r):
         over=max(0,abs(u)-r)
@@ -1280,10 +2607,25 @@ def coverlet(a,x,y,z,length,width,material,throw=False,angle=0):
             k=len(vertices)
             vertices.append((x+dx,y+dy,zz))
             if i and j:faces.append((k-ny-2,k-1,k,k-ny-1))
-    a.mesh(material,vertices,faces)
+    if material=="Plaid":
+        # Yarn colours share the same draped surface at seams.
+        weave=["PlaidMist","PlaidOat","PlaidIvory","PlaidOat","PlaidStone","PlaidMist"]
+        groups={}
+        for i,face in enumerate(faces):
+            u,v=divmod(i,ny)
+            u,v=u//density,v//density
+            colour=(0,3,1,4)[2*((u//9)%2)+(v//4)%2]
+            if u%9==2 or v%8==0:colour=2
+            if v%8==2 and u%9!=2:colour=5
+            groups.setdefault(weave[colour],[]).append(face)
+        for mat,group in groups.items():
+            ids=sorted({i for row in group for i in row});indices={k:v for v,k in enumerate(ids)}
+            a.mesh(mat,[vertices[i] for i in ids],[[indices[i] for i in row] for row in group])
+    else:a.mesh(material,vertices,faces)
     if not throw:
         # A matching border follows the creases down both sides.
-        for t,band in ((nx-8,"Wine"),(nx-7,"Wine"),(nx-6,"Wine"),(nx-5,"Sheets")):
+        for t in range(nx-8*density,nx-4*density):
+            band=trim if t<nx-5*density else "Sheets"
             strip=[]
             for row in (t,t+1):
                 for j in range(ny+1):
@@ -1473,7 +2815,7 @@ MATS.update({
 })
 ROOMS.update({
     "Yacht":dict(parent="/World/"+MARINA+"/"+BOARDING,xyz=BERTH,offset=0.,
-                 decks=YACHT_DECKS,stairs=STAIRS,levels=DECK_Z,**YACHT_DECKS[0]),
+                 decks=GRAND_DECKS,compact=YACHT_DECKS,stairs=STAIRS,levels=DECK_Z,**YACHT_DECKS[0]),
     "Ocean":dict(parent="/World/Hotel_Tower/Storey_11",xyz=[*HOTEL_XY,32.875],offset=.18,
         start=[-7.25,5.60],yaw=-3.016,pitch=-.246, bounds=[-11.37,-.09,-2.56,6.42],
         blocks=[[-7.46,-3.48,-.85,.69],[-6.18,-4.47,1.01,2.73],[-4.41,-2.93,1.14,3.57],
@@ -2100,14 +3442,15 @@ def yacht_interior():
     # Draw the furniture at finished-floor level, then merge each deck just once.
     main,lower,upper=Model(),Model(),Model()
     for x0,x1,y0,y1 in [(-2.59,2.59,-6.09,-3.86),(-2.59,1.09,-3.86,-.56),
-                       (2.447,2.59,-3.86,-.56),(-2.59,2.59,-.56,2.8)]:
+                       (-2.59,2.59,-.56,2.8)]:
         main.box("MarineTeak",(x0+x1)*.5,(y0+y1)*.5,-.074,x1-x0,y1-y0,.148)
     for j in range(33):
         x=(j-16)*.149
         for y0,y1 in ([(-5.92,-3.87),(-.549,9.63)] if x>1.064 else [(-5.92,9.63)]):
             main.box("DeckSeam",x,(y0+y1)*.5,.002,.006,y1-y0,.003)
     # Teak stern terrace, built-in banquette and dining table.
-    sofa(main,1.229,9.189,0,2.878)
+    sofa(main,1.229,9.189,0,2.878,"Chalk")
+    pillow(main, "Quilt",1.531,9.123,.708,.513,.42,.173,13,.334)
     main.deck("MarineTeak",.792,8.048,.706,1.881,.651,.093,.196)
     for x in (.131,1.473):
         main.cyl("MarineSteel",x,8.04,.363,.066,.71)
@@ -2118,7 +3461,7 @@ def yacht_interior():
     # Two facing window seats, ribbed timber credenza and marble tables.
     main.deck("Weave",-.607,3.624,.019,3.24,4.279,.029,.173)
     sofa(main,-1.948,3.588,90,3.48)
-    sofa(main,1.995,3.595,-90,3.213,"Seafoam")
+    sofa(main,1.995,3.595,-90,3.213,"Chalk")
     table(main,-.967,3.154,.515)
     main.deck("Basalt",-.964,4.112,.356,1.075,.785,.065,.3)
     main.cyl("Brass",-.961,4.092,.181,.23,.352,24)
@@ -2162,7 +3505,15 @@ def yacht_interior():
     for i in range(14):
         main.box("Oak",(i-6.5)*.091,3.61,2.229,.054,3.389,.051)
     for x in (-1.04,-.78,-.52):
-        pendant(main,x,3.514,2.226,1.61+.15*sin(x*11),.097)
+        b=1.61+.15*sin(x*11)
+        main.cyl("SatinGold",x,3.514,(b+2.226)*.5,.008,2.226-b,9)
+        main.cyl("Brass",x,3.514,b+.107,.043,.069,15)
+        marine_bulb(main,"Alabaster",x,3.514,b,.092,.092,.127,18,12)
+        circle_band(main,"BrushedGold",x,3.514,b-.037,.091,.005,.009,24)
+        for k in range(6):
+            t=k*pi/3
+            rail(main,[(x+.094*cos(t)*cos(v),3.514+.094*sin(t)*cos(v),b+.129*sin(v))
+                    for v in (-1.267,-.887,-.412,0,.437,.903,1.23)],.003,"Brass",5)
     for s in (-1,1):
         for y in (5.704,1.718,-2.709):
             drape(main,s*2.372,y,2.24,.342)
@@ -2201,16 +3552,14 @@ def yacht_interior():
     for y in (.925,2.35):
         upper.cyl("MarineSteel",-.77,y,.325,.073,.618)
         stemware(upper,-.787,y,.716)
-    upper.deck("Oak",2.014,2.046,.47,.792,3.661,.882,.138)
-    upper.deck("Calacatta",2.014,2.046,.952,.856,3.714,.067,.149)
-    for i in range(3):
-        upper.deck("DarkOak",2.014,.941+i*.19,1.081,.683,.061,.189,.011)
-    floral(upper,2.024,3.287,1.,.875)
     # Lower deck. Corridor edged with warm wall washes, separated sleeping cabins.
     # Taper the oak sole inside the chine at the bow. The underside of the
     # foredeck is lined, hiding the backs of the exterior sun pads.
     lower.slab("Parquet",[(-1.966,-8.694),(1.966,-8.694),(2.377,-7.322),(2.56,-6.354),
                          (2.56,7.694),(-2.56,7.694),(-2.56,-6.354),(-2.377,-7.322)],-.126,.126)
+    # Continuous dry liner and a raised sill following the angled fore-cabin sides.
+    for side in (-1,1):
+        lower.box("SilkOak",side*2.181,-7.621,.251,.107,2.115,.52,-side*16.7)
     lower.deck("Stucco",0,-6.726,2.306,4.237,4.175,.096,.094)
     lower.box("Stucco",0,-5.827,2.291,5.322,2.915,.063)
     lower.box("Stucco",0,4.013,2.297,5.284,6.921,.083)
@@ -2224,26 +3573,26 @@ def yacht_interior():
     upper.box("Stucco",0,-.131,2.209,3.747,6.567,.032)
     for s in (-1,1):
         for y in (-4.919,.71):
-            lower.box("Oak",s*1.695,y,1.124,2.366,.107,2.248)
+            lower.box("SilkOak",s*1.695,y,1.124,2.366,.107,2.248)
             lower.box("Brass",s*.528,y,1.125,.038,.145,2.25)
         lower.box("Oak",s*2.529,.391,.254,.108,14.412,.508)
         lower.box("Oak",s*2.529,.391,1.964,.108,14.412,.603)
         for y,d in ((4.076,6.46),(-6.422,2.585)):
             lower.box("LampEdge",s*1.672,y,2.246,.026,d,.026)
-        lower.box("Oak",s*2.154,-7.634,1.12,.14,1.899,2.24,s*-23.9)
+        lower.box("SilkOak",s*2.046,-8.018,1.12,.12,.916,2.24,s*-23.9)
         lower.deck("DarkOak",s*1.335,-7.629,.302,.574,.626,.588,.057)
         lower.cyl("SatinGold",s*1.335,-7.629,.826,.026,.498)
         lower.cyl("Alabaster",s*1.335,-7.629,1.14,.148,.283,22,.115)
     for y in (-8.513,7.352):
         lower.box("DarkOak",0,y,1.127,4.183 if y<0 else 5.311,.146,2.255)
         for j in range(7):
-            lower.deck("Raffia",(j-3)*.551,y+(.093 if y<0 else -.093),1.174,.534,.076,1.994,.031)
+            lower.deck("SilkOak",(j-3)*.551,y+(.093 if y<0 else -.093),1.174,.534,.076,1.994,.031)
         lower.box("LampEdge",0,y+(.141 if y<0 else -.141),2.175,3.837,.028,.028)
     def berth(x,y,w,sign):
         lower.deck("DarkOak",x,y,.224,w+.055,2.266,.419,.115)
         cushion(lower,"Sheets",x,y,.55,w,2.245,.328)
-        coverlet(lower,x,y+sign*.198,.761,1.899,w+.072,"Parchment",angle=90*sign)
-        coverlet(lower,x,y+sign*.674,.806,.461,w+.124,"SeaSilk",True,90*sign)
+        coverlet(lower,x,y+sign*.198,.761,1.899,w+.072,"Sheets",angle=90*sign,trim="Wool",density=2)
+        coverlet(lower,x,y+sign*.644,.812,.802,w+.124,"Plaid",True,90*sign,density=2)
         for dx in (-w*.228,w*.228):
             pillow(lower,"Sheets",x+dx,y-sign*.853,.973,w*.472,.593,.236,90+90*sign,.264)
         pillow(lower,"Dune",x,y-sign*.543,.868,w*.478,.338,.22,90+90*sign,.316)
@@ -2260,10 +3609,36 @@ def yacht_interior():
     lower.box("BathStone",-2.568,-2.612,1.131,.156,4.452,2.26)
     lower.box("Oak",-2.127,-3.016,.465,.66,1.745,.781)
     lower.box("BathStone",-2.047,-3.021,.883,.826,1.767,.093)
-    lower.deck("Enamel",-2.004,-3.071,.984,.461,.734,.135,.215)
+    bowl=Model()
+    washbowl(bowl,0,0)
+    merge_piece(lower,bowl,(-2.004,-3.071,.021),90)
+    lower.box("LampEdge",-1.781,-3.011,.823,.016,1.569,.021)
+    lower.box("LampEdge",-2.153,-3.034,.083,.037,1.596,.016)
+    for j in range(4):
+        z=.174+j*.185
+        lower.box("SilkOak",-1.787,-3.014,z,.052,1.662,.168)
+        lower.box("SatinGold",-1.751,-3.038,z+.017,.027,.308,.016)
+    for s in (-1,1):
+        v=-3.071+s*.569
+        lower.cyl("SatinGold",-2.371,v,1.597,.03,.592,12)
+        lower.cyl("Alabaster",-2.358,v,1.597,.035,.455,14)
+    lower.box("Brass",-2.441,-3.071,1.018,.063,1.062,.023)
+    lower.box("Brass",-2.441,-3.071,2.036,.063,1.062,.023)
+    lower.cyl("SatinGold",-1.808,-2.491,.943,.113,.027,17)
+    lower.cyl("Enamel",-1.808,-2.491,1.045,.067,.198,18,.073)
+    for k in (-1,1):
+        lower.cyl("DarkOak",-1.812+.022*k,-2.491,1.19,.007,.226,7)
+        lower.cyl("Chalk",-1.812+.022*k,-2.491,1.279,.01,.073,9)
+    lower.box("BathStone",-1.837,-4.793,1.119,1.144,.088,2.238)
+    lower.box("BrushedGold",-1.506,-4.741,.914,.229,.032,.142)
+    for offset in (-.043,.043):
+        lower.rod("Brass",(-1.506+offset,-4.738,.914),(-1.506+offset,-4.712,.914),.032,14)
     lower.box("LampEdge",-2.463,-3.07,1.527,.041,1.123,1.04)
     lower.box("BronzedMirror",-2.432,-3.07,1.527,.033,1.066,.975)
-    lower.rod("Brass",(-2.406,-3.083,1.187),(-2.154,-3.083,1.187),.028)
+    lower.rod("Brass",(-2.446,-3.083,1.215),(-2.344,-3.083,1.215),.051,18)
+    rail(lower,[(-2.374,-3.083,1.215),(-2.142,-3.083,1.215),(-2.116,-3.083,1.21),
+                (-2.101,-3.083,1.196),(-2.095,-3.083,1.158)],.019,"SatinGold",12)
+    lower.cyl("MarineSteel",-2.095,-3.083,1.155,.021,.014,14)
     pump(lower,-2.143,-2.46,.93)
     lower.box("ShowerGlass",-1.966,-.518,1.034,1.191,.026,2.054)
     lower.cyl("Brass",-1.874,.092,2.059,.216,.047,24)
@@ -2271,6 +3646,8 @@ def yacht_interior():
     lower.deck("Enamel",-1.505,-4.499,.368,.476,.672,.417,.227)
     lower.deck("Enamel",-1.505,-4.499,.601,.511,.698,.054,.247)
     lower.box("Oak",1.725,.223,1.115,1.734,.717,2.23)
+    cabin_finish(lower,main,upper)
+    cabin_craft(lower,main,upper)
     vessel=Model()
     for part,z in zip((main,lower,upper),DECK_Z):
         merge_piece(vessel,part,(0,0,z))
@@ -2282,7 +3659,7 @@ def yacht_interior():
         for i in range(n):
             y=entry+(i+.5)*dy
             z=DECK_Z[0]+(i+1)*dz
-            vessel.box("MarineTeak",x,y,z-.039,hi-lo+.145,-dy+.017,.078)
+            vessel.box("MarineTeak",x,y,z-.039,hi-lo+.137,-dy,.078)
             vessel.box("LampEdge",x,y-dy*.49,z-.045,hi-lo-.12,.015,.014)
         for u in (lo-.06,hi+.06):
             def corner(t,h):return u,entry+t*(end-entry),DECK_Z[0]+t*n*dz+h
@@ -2930,7 +4307,7 @@ def ray_pose(seconds,index):
 
 # Split normals at sharp seams while keeping the sweep of an armchair, the lip
 # of a bath and fitted linens smooth. The two renderers share the same topology.
-SOFT_SURFACES = ("Cognac","Seafoam","Biscuit","Velvet","SeaSilk","Dune","Towel",
+SOFT_SURFACES = ("SatinRail","SailSilk","SailBlue","Lemon","Lime","PlaidMist","PlaidOat","PlaidIvory","PlaidStone","Polar","Quilt","Chalk","Indigo","Pewter","Cetacean","PearlBelly","BlueBack","Cognac","Seafoam","Biscuit","Velvet","SeaSilk","Dune","Towel",
                  "Bolster","Pearl","BotGlass","Amber","Ivory","RayBlue","RayWhite",
                  "Enamel","Alabaster","Curtain","SatinGold","Brass","SilverFish",
                  "Parchment","Sheets","Wine","Crystal","LampShell","Welt","Basalt")
@@ -3013,6 +4390,7 @@ def build_models():
                 PalmA=scaled(palm(1),1.46),PalmB=scaled(palm(19),1.32),DeckPalm=scaled(palm(44),.714,.723,.717),
                 PalmC=scaled(palm(46),1.39,1.42,1.93),TideClub=tide_club(),Daybed=daybed(),
                 Buggy=patrol_vehicle(),PatrolBot=guard())
+    models.update(Royal=sky_terraces(),Cayan=marina_twist(),Palace=palm_palace(),Corniche=corniche(),SailHotel=sail_hotel(),Bottlenose=swimmer(True),Trevally=swimmer(False))
     models.update(interior_models())
     for model in models.values():
         for m,data in model.data.items():
@@ -3041,6 +4419,15 @@ def layout():
         entries.append([zone,name,model,[round(float(v),4) for v in (x,y,z)],round(yaw,3),rule])
     put(MARINA,"Arabian_Gulf","Water")
     put("Context","Harbour_Skyline","Harbour")
+    put("Context","Palm_Crescent/Atlantis","Palace",0,1481)
+    put("Context","Jumeirah/Sail_Hotel","SailHotel",1160,1420)
+    put("Context","DubaiMarina/Cayan","Cayan",-490,1534)
+    put("Context","Palm_Crescent/Sky_Terraces","Royal",269,1396,0,19)
+    for i in range(7):
+        put("Context",f"Corniche/Towers_{i}","Corniche",(-1 if i<3 else 1)*(382+201*(i if i<3 else i-3)),1537)
+    for i in range(46):
+        x=(i%23-11)*16.421
+        put("Context",f"Palm_Crescent/Palm_{i}","PalmA" if i%3 else "PalmB",x,1481+(-66 if i<23 else -44)+2.3*sin(i*1.49),1.25,i*107)
     put(MARINA,"Crescent_600m_x_450m","Island")
     put(MARINA,"Promenade","Boardwalk")
     put(HOTEL,"Storey_01_Lobby","Lobby",*HOTEL_XY,1.045)
@@ -3131,7 +4518,7 @@ def layout():
                 if i%9:
                     heave,heading=rng.uniform(-.06,.05),rng.uniform(-2,2)
                     pos=BERTH if i==5 else (x+8.018*s,y-3.27,heave)
-                    put(MARINA,f"Yacht_{i:02d}","Superyacht" if i%4==1 else "Yacht",
+                    put(MARINA,f"Yacht_{i:02d}","Superyacht" if i==5 else "Yacht",
                         *pos,0 if i==5 else heading)
     # Sunset swimming pontoon and private timber cabanas off the west point.
     put(MARINA,"Sunset_Pool","TideClub",-289,-160,1.018,-90)
@@ -3485,6 +4872,33 @@ MATS.update({
 })
 
 
+
+finish("SilkOak","deceba",.32,"Oak",1.512,2.067,.14)
+finish("Quilt","b9ab9d",.703,"Herringbone",.33,.35,.42)
+for tone,swatch in (("Mist","d9d5cc"),("Oat","c4bdb2"),("Ivory","e1ddd6"),("Stone","a49c93")):
+    finish("Plaid"+tone,swatch,.79,"Herringbone",.519,.51,.41)
+finish("Chalk","fbf7ee",.734,"Broadcloth",.313,.387,.372)
+finish("Indigo","2b4657",.641,"Velour",.456,.453,.318)
+finish("Wool","dbd3c7",.96,"Herringbone",.732,.688,.53)
+finish("CoralStucco","e19978",.682,"Plaster",9,8,.14)
+finish("RoseStone","efc299",.633,"Travertine",8,7,.139)
+finish("PoolRipple","50cfde",.093,"Tide",3.5,4.5,.082,.11,.064)
+MATS.update({
+ "SatinRail":("94a6ad",.395,.54,0),"SailSilk":("edf1ef",.45,.081,0),
+ "SailBlue":("18506a",.234,.335,0),
+ "Polar":("f8f9fa",.183,.109,0),"PoolGlass":("60dfea",.044,.18,.154),
+ "LightWash":("ffbb81",.34,.03,.298),"StepLED":("ffca83",.194,.027,3.41),
+ "IceLED":("b8f8ff",.15,.077,3.19),"IceGlass":("8cdee7",.094,.392,.33),
+ "PoolLiner":("2a9db6",.227,.13,.219),"Lemon":("ffcc23",.43,.08,0),
+ "Lime":("c2d53a",.46,0,0),"Patina":("294c51",.381,.416,0),
+ "LagoonPane":("41778a",.157,.36,.06),"LagoonShade":("142c3b",.168,.32,0),
+ "Vault":("ac6757",.669,.03,0),"SeaCurtain":("698188",.346,.263,0),
+ "NightSuite":("c6a07d",.423,.174,.23),"Balcony":("576d72",.197,.27,.038),
+ "Spandrel":("1c2130",.484,.16,0),"Glint":("f4ffff",.123,.355,.41),
+ "Pewter":("809eab",.214,.183,0),"Cetacean":("506b78",.236,.069,0),
+ "PearlBelly":("d8e1db",.334,.084,0),"BlueBack":("18607b",.22,.46,0),
+ "FinGold":("e1b952",.323,.171,0)})
+
 def map_uv(points,ix,m):
     # Face-varying planar projections preserve crisp corners without changing
     # the surface normals, even on material-batched furniture and wall returns.
@@ -3646,13 +5060,13 @@ def materials(stage):
         shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(float(roughness))
         if name in SURFACES:
             bind_surface_maps(stage,path,shader,name,rgb)
-        if name in ("ClearPane","SmartGlass","Crystal","ShowerGlass","MarineGlass"):
+        if name in ("ClearPane","SmartGlass","Crystal","ShowerGlass","MarineGlass","PoolGlass"):
             shader.CreateInput("opacity", Sdf.ValueTypeNames.Float).Set(
-                {"ClearPane":.061,"Crystal":.12,"MarineGlass":.226,"SmartGlass":.147,"ShowerGlass":.035}[name])
+                {"PoolGlass":.39,"ClearPane":.061,"Crystal":.12,"MarineGlass":.226,"SmartGlass":.147,"ShowerGlass":.035}[name])
             shader.CreateInput("ior", Sdf.ValueTypeNames.Float).Set(1.18 if name=="ShowerGlass" else 1.49)
-        if name in ("Calacatta","BathStone","FeatureStone","PearlHull","MarineTeak","MarineSteel"):
+        if name in ("Polar","Calacatta","BathStone","FeatureStone","PearlHull","MarineTeak","MarineSteel"):
             # Fine polished top coat. Keep the stone, timber and hull substrates.
-            gloss=dict(Calacatta=.182,BathStone=.211,FeatureStone=.127,PearlHull=.325,MarineTeak=.102,MarineSteel=.062)
+            gloss=dict(Polar=.48,Calacatta=.182,BathStone=.211,FeatureStone=.127,PearlHull=.325,MarineTeak=.102,MarineSteel=.062)
             shader.CreateInput("clearcoat",Sdf.ValueTypeNames.Float).Set(gloss[name])
             shader.CreateInput("clearcoatRoughness",Sdf.ValueTypeNames.Float).Set(.18 if name=="MarineTeak" else .093)
         if intensity:
@@ -3670,7 +5084,17 @@ def author_meshes(stage, path, model, library):
         mesh.CreatePointsAttr(points)
         if m in SURFACES:
             st=UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st",Sdf.ValueTypeNames.TexCoord2fArray,UsdGeom.Tokens.faceVarying)
-            st.Set(map_uv(points,indices,m))
+            coords=map_uv(points,indices,m)
+            # Preserve every seam at the original UV precision. Index repeated
+            # corners on the detailed yacht and the new waterfront facades.
+            if len(coords)>1800 and ("/Yacht_" in path or "/Context/" in path or path.endswith("/Interior/Cabins")):
+                unique={}
+                corners=[unique.setdefault((uv[0],uv[1]),len(unique)) for uv in coords]
+                if len(unique)*3<len(coords)*2:
+                    st.Set(Vt.Vec2fArray([Gf.Vec2f(*uv) for uv in unique]))
+                    st.SetIndices(Vt.IntArray(corners))
+                else:st.Set(coords)
+            else:st.Set(coords)
         if m in SOFT_SURFACES:
             mesh.CreateNormalsAttr(smooth_normals(points,indices))
             mesh.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
@@ -4009,7 +5433,9 @@ def build_stage(models, entries):
             shape.SetInstanceable(True)
         else:
             originals[model]=shape.GetPath()
+            if model=="Cruiser":shape.GetReferences().AddInternalReference(originals["Superyacht"])
             author_meshes(stage,path+"/Geometry",models[model],library)
+    marine_scene(stage,models,library)
     inspection_views(stage)
     lights_and_camera(stage)
     room_stage(stage,models,library)
@@ -4017,6 +5443,10 @@ def build_stage(models, entries):
     # Share the meshes, without multiplying hundreds of active light sources.
     for vessel in stage.GetPrimAtPath("/World/"+MARINA).GetChildren():
         if vessel.GetCustomDataByKey("aquafin:asset") not in ("Yacht","Superyacht","Cruiser"):continue
+        if vessel.GetCustomDataByKey("aquafin:asset")!="Yacht":
+            vessel.SetCustomDataByKey("aquafin:modelName","Signature Model Yacht")
+            vessel.SetDisplayName("Signature Model Yacht  |  "+vessel.GetName().replace("_"," "))
+            vessel.SetCustomDataByKey("aquafin:stern", "Swim step / glass pool / upper spa bar")
         vessel.SetCustomDataByKey("aquafin:walkableDecks","Main / Cabins / Flybridge")
         if vessel.GetName()!=BOARDING:
             clone=UsdGeom.Xform.Define(stage,str(vessel.GetPath())+"/Interior/Cabins").GetPrim()
@@ -4058,13 +5488,22 @@ def generate(sync_web=False):
                     softSurfaces=SOFT_SURFACES,surfaces={k:v for k,v in SURFACES.items() if v[0]!="Tide"},
                     textureFiles={p.name:base64.b64encode(p.read_bytes()).decode("ascii")
                                   for p in material_files() if not p.name.startswith("Tide_")})
-        html.write_text(markup[:start]+json.dumps(data,separators=(",",":"))+markup[end:],encoding="utf8")
+        html.write_text(markup[:start]+json.dumps(data,separators=(",",":"))+markup[end:],encoding="utf8",newline="\n")
         print("Updated",html)
     return stage
 
 
 # Interior camera and concierge controls. All distances refer to the local floor.
 YACHT_CAMS=("YachtSaloonCam","YachtCabinCam","YachtBridgeCam")
+# Eye positions are relative to the ship. Each starts in a navigable aisle.
+# Use the live saloon or flybridge camera so walking can continue on either stair.
+YACHT_WALK_INS = {
+    "SeaTerraceCam":(0,-2.607,12.173,pi-1.012,-.309),
+    "PoolBarCam":(2,-.872,4.228,pi-2.639,-.213),
+    "SkyBarWalk":(2,-.544,4.951,pi-.725,-.262),
+    "SwimStepWalk":(0,-2.299,18.662,pi-.555,.058),
+    "PoolsideWalk":(0,2.53,13.69,pi+2.05,-.42)
+}
 INDOOR_CAMERAS = {
     **dict.fromkeys(YACHT_CAMS,"Yacht"),
     "HotelLobbyCam":"Atrium", "VillaLivingCam":"Retreat", "VillaSuiteCam":"Retreat",
@@ -4169,8 +5608,9 @@ class RoomNavigator:
         # Substeps stop tunnelling. Resolve each axis separately to slide by furniture.
         n=max(1,math.ceil(d/.035))
         boat=self.room=="Yacht"
+        deck_plan=GRAND_DECKS if getattr(self,"extended",True) else YACHT_DECKS
         for _ in range(n):
-            cfg=YACHT_DECKS[self.deck] if boat else ROOMS[self.room]
+            cfg=deck_plan[self.deck] if boat else ROOMS[self.room]
             x0,x1,y0,y1=cfg["bounds"]
             u=max(x0,min(x1,self.x+(right*cs+forward*sn)*d/n))
             v=max(y0,min(y1,self.y+(forward*cs-right*sn)*d/n))
@@ -4178,7 +5618,7 @@ class RoomNavigator:
                 self.x=u
             if boat:
                 next_deck=deck_step(self.deck,self.x,v,self.y)
-                cfg=YACHT_DECKS[next_deck]
+                cfg=deck_plan[next_deck]
             if sight_line(cfg,(self.x,v),(self.x,v)):
                 self.y=v
                 if boat:self.deck=next_deck
@@ -4231,8 +5671,8 @@ class ResortControls:
                     ("W","S","A","D","UP","DOWN","LEFT","RIGHT","Q","E","R","M","L","C")}
         self.down=set()
         self.taps=set()
-        self.panel=ui.Window("AquaFin  |  Island tour",width=344,height=447,
-                             position_x=max(10,ui.Workspace.get_main_window_width()-336),
+        self.panel=ui.Window("AquaFin  |  Island tour",width=356,height=545,
+                             position_x=max(10,ui.Workspace.get_main_window_width()-381),
                              position_y=92)
         self.panel.frame.set_style({
             "Button":{"border_radius":4,"background_color":0xff514233,"font_size":13},
@@ -4266,6 +5706,9 @@ class ResortControls:
                     for text,key in (("Marble bath","MarbleBathCam"),("Aquarium spa","AquariumSpaCam")):
                         self.cameras[key]=ui.Button(text,clicked_fn=lambda k=key:self.choose(k))
                     ui.Button("Reset view",clicked_fn=self.reset)
+                row([("Stern","SternPoolCam"),("Lounge aft","SeaTerraceCam"),("Spa bar","PoolBarCam")])
+                row([("Sky bar","SkyBarWalk"),("Stern pool","PoolsideWalk"),("Swim step","SwimStepWalk")])
+                row([("Dolphins","BowLifeCam"),("Atlantis","AtlantisCam"),("Dubai","DubaiMarinaCam"),("Burj","BurjAlArabCam")])
                 row([("Solar","SolarCanopiesCam"),("Cooling","CoolingLoadCam"),("DEWA","DEWASavingsCam"),("Villas","VillasADRCam")])
                 row([("ESG","ESGValuationCam"),("CapEx","TotalCapExCam"),("Payback","PaybackCam")])
                 with ui.HStack(height=29,spacing=4):
@@ -4343,9 +5786,21 @@ class ResortControls:
         self.choose(YACHT_CAMS[self.nav.deck] if self.nav.room=="Yacht" else YACHT_CAMS[0])
 
     def choose(self,name):
+        if name in YACHT_WALK_INS:
+            level,x,y,yaw,pitch=YACHT_WALK_INS[name]
+            if self.ship!=BOARDING and not self.ship.startswith("Offshore"):
+                self.ship=BOARDING
+            self.choose(YACHT_CAMS[level])
+            self.nav.x,self.nav.y,self.nav.yaw,self.nav.pitch=x,y,yaw,pitch
+            self.touched=True
+            return
         if name=="YachtViewCam":self.ship=BOARDING
-        if UsdGeom.Camera.Get(self.stage,"/World/"+name):
-            self.view.camera_path="/World/"+name
+        camera="/World/"+name
+        if name in ("SternPoolCam","BowLifeCam"):
+            self.ship="Offshore_Yacht_01"
+            camera="/World/"+MARINA+"/"+self.ship+"/"+name
+        if UsdGeom.Camera.Get(self.stage,camera):
+            self.view.camera_path=camera
             self.manage_view(True)
 
     def manage_view(self,reset=False):
@@ -4354,6 +5809,7 @@ class ResortControls:
             self.clear_input()
             self.walk_layer.Clear()
             self.nav.enter(name)
+            self.nav.extended=self.ship==BOARDING or self.ship.startswith("Offshore")
             if self.nav.room=="Yacht" and self.ship!=BOARDING:
                 with Usd.EditContext(self.stage,self.walk_layer):
                     for boat in (BOARDING,self.ship):
