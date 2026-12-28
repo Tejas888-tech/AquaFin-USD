@@ -774,6 +774,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
  const neutralFog=new T.Color(0x98bacc),pinkFog=new T.Color(0xddc5bc),paleSun=new T.Color(0xfff2de),amberSun=new T.Color(0xffbd8d);
  const highSky=new T.Color(0xdcf1ff),roseSky=new T.Color(0xe0c9ca);
  let lastReflect=-2,lastShadow=-2;
+ const shadowFromBoat=new T.Matrix4(),boatFromWorld=new T.Matrix4();
  function sternFov(aspect){
   if(shore&&[0,5,7].includes(stopId)){
    const mark=stops[stopId].landmark,range=Math.hypot(mark.x-boat.position.x,mark.z-boat.position.z);
@@ -906,16 +907,25 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
   if(guided)guideFrame(dt);else if(!underCover&&!riding)locomotion(dt);
   positionBoat(dt);
   if(frame%5===1||firstPaint){updateHud();ambientAudio?.update();if(firstPaint||state.deck===2||state.place===4||state.place===3)plot()}
-  if(time-lastShadow>(xrSession?.21:low?.16:.075)||firstPaint){
-   renderer.shadowMap.needsUpdate=true;lastShadow=time
-  }
   boat.updateMatrixWorld(true);
   if(!xrSession)sampleCoast();
+  // Only the yacht casts and receives this shadow. Keep the cached projection
+  // in hull space so it follows travel, turns and swell between shadow passes.
+  const refreshShadow=firstPaint||renderer.shadowMap.needsUpdate||renderer.shadowMap.autoUpdate||
+   !sun.shadow.map||time-lastShadow>(xrSession?.21:low?.16:.075);
+  if(refreshShadow){
+   renderer.shadowMap.needsUpdate=true;lastShadow=time
+  }else{
+   sun.shadow.matrix.multiplyMatrices(shadowFromBoat,boatFromWorld.copy(boat.matrixWorld).invert());
+  }
   const reflections=!xrSession&&state.deck!==1;
   if(reflections&&(time-lastReflect>(low?.143:.065)||firstPaint)){
    sea.mirror(cam,true);lastReflect=time
   }else if(!reflections)sea.uniforms.useRef.value=0;
-  renderer.render(scene,cam);firstPaint=false
+  renderer.render(scene,cam);
+  // The water reflection or the main render may have drawn the new map.
+  if(refreshShadow)shadowFromBoat.multiplyMatrices(sun.shadow.matrix,boat.matrixWorld);
+  firstPaint=false
  }
  function resize(){
   if(!active||xrSession||renderer.xr.isPresenting)return;
