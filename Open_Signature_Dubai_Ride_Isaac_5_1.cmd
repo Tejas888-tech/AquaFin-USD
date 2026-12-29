@@ -10,6 +10,9 @@ if not exist "%APP%" goto :noKit
 if not exist "%~dp0Signature_Model_Yacht_Dubai.usdc" goto :noStage
 if not exist "%~dp0signature\show.py" goto :noStage
 if not exist "%~dp0Materials\SignatureSky.hdr" goto :noStage
+if not exist "%~dp0Materials\SignatureGulfNormal.png" goto :noStage
+if not exist "%~dp0Materials\SignatureWakeMask.png" goto :noStage
+if not exist "%~dp0Materials\SignatureSpindrift.png" goto :noStage
 
 rem Only this process and its children use these settings.
 set "AF=%~dp0.isaac51"
@@ -29,10 +32,8 @@ set "XDG_CACHE_HOME=%AF%\cache"
 set "NUMBA_CACHE_DIR=%AF%\numba"
 echo Opening the Signature Model Yacht and Dubai ride in Isaac Sim 5.1...
 start "AquaFin-USD" /D "%~dp0" "%KIT%" "%APP%" ^
-    --portable-root "%AF%\voyage" --/app/settings/persistent=false ^
-    --/app/player/useFixedTimeStepping=false --/app/player/playEveryFrame=false --/app/player/minFrameRate=8 --/app/asyncRendering=false --/app/renderer/waitIdle=false --/app/hydraEngine/waitIdle=false ^
-    --/app/runLoops/main/rateLimitUseBusyLoop=true --/app/runLoops/present/rateLimitEnabled=false ^
-    --/app/runLoops/rendering_0/rateLimitEnabled=false --/app/runLoops/rendering_1/rateLimitEnabled=false ^
+    --portable-root "%AF%\voyage" --/app/settings/persistent=false --/app/window/maximized=true ^
+    --/app/player/useFixedTimeStepping=false --/app/player/playEveryFrame=false --/app/player/minFrameRate=8 --/app/asyncRendering=false --/app/renderer/waitIdle=true ^
     --/app/runLoops/main/rateLimitEnabled=true --/app/runLoops/main/rateLimitFrequency=60 ^
     --/app/extensions/registryEnabled=false --/app/useFabricSceneDelegate=false ^
     --/renderer/multiGpu/enabled=false --/app/vulkan=false ^

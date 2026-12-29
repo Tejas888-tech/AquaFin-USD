@@ -8,6 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import generate_waterfront_isaac_sim as g
+from signature import surface
 from pxr import Usd, Sdf, Gf, Vt, UsdGeom, UsdLux, UsdShade
 
 STAGE = ROOT/'Signature_Model_Yacht_Dubai.usdc'
@@ -105,6 +106,8 @@ def camera(stage,path):
 def move(stage,ship,data):
     cam=camera(stage,RIDE)
     cam.GetPrim().SetDisplayName('Dubai | Full ride')
+    # The moving wide shot never needs a near plane at cabin distances.
+    cam.GetClippingRangeAttr().Set(Gf.Vec2f(.65,9800))
     f=cam.CreateFocalLengthAttr()
     slide,turn=ship.AddTranslateOp(),ship.AddOrientOp(UsdGeom.XformOp.PrecisionDouble)
     eye,look=cam.AddTranslateOp(),cam.AddOrientOp(UsdGeom.XformOp.PrecisionDouble)
@@ -148,88 +151,8 @@ def move(stage,ship,data):
 
 
 def water(stage,frames):
-    # A deep open Gulf, without the island-only depth map at the origin.
-    path='/World/Looks/Sea'
-    surf=UsdShade.Shader.Get(stage,path+'/Surface')
-    albedo=surf.GetInput('diffuseColor')
-    albedo.DisconnectSource()
-    albedo.Set(g.linear('095769'))
-    drift=stage.GetPrimAtPath(path+'/Drift').GetAttribute('inputs:translation')
-    drift.Set(Gf.Vec2f(0,stage.GetEndTimeCode()/1800),stage.GetEndTimeCode())
-    sea=UsdGeom.Xform.Define(stage,MARINA+'/Open_Gulf')
-    sea.AddTranslateOp().Set(Gf.Vec3d(-2200,0,0))
-    r=8700
-    g.author_meshes(stage,str(sea.GetPath()),{'Sea':([-r,-r,0,r,-r,0,r,r,0,-r,r,0],[0,1,2,0,2,3])},
-                    {'Sea':UsdShade.Material.Get(stage,path)})
-    # The wake lies on the waterline, independent of hull roll. Break each
-    # side into ribbons and short whitecaps that fade out towards the stern.
-    import random
-    rng=random.Random(83)
-    foam=UsdGeom.Xform.Define(stage,MARINA+'/Propeller_Wash')
-    tr,rot=foam.AddTranslateOp(),foam.AddRotateZOp()
-    for t,p,q,*_ in frames:
-        v=Gf.Quatd(q[0],Gf.Vec3d(*q[1:])).Transform(Gf.Vec3d(0,-1,0))
-        tr.Set(Gf.Vec3d(*p[:2],0),t)
-        rot.Set(math.degrees(math.atan2(v[0],-v[1])),t)
-    # Short, scalloped patches of churn riding the water. Group by density
-    # so the edges remain broken even when looking back from the swim step.
-    for j,color in enumerate(['288995','71bac0','d4ebea']):
-        layer=str(foam.GetPath())+'/Foam_%d'%j
-        mesh=UsdGeom.Mesh.Define(stage,layer)
-        verts,idx,uv=[],[],[]
-        for side in [-1,1]:
-            for i in range(1480):
-                edge=rng.random()<.51
-                u=rng.random()**1.45
-                y=(-8.4+u*55) if edge else 18.8+u*41
-                if edge:
-                    x=3.28+.173*(y+8.4)+rng.gauss(0,.19+1.05*u)
-                    shift=.205*math.sin(1.63*y)+.09*math.sin(5*y)
-                else:
-                    x=abs(rng.gauss(1.69,1.27+1.92*u))
-                    shift=.273*math.sin(x*4.027+y*.862)
-                x+=shift
-                w=rng.uniform(.025,.142)*(1-u*.71)*(1.18-j*.21)
-                z=.014+j*.006+rng.random()*.032
-                n=len(verts)
-                along=w*rng.uniform(3.5,8.)
-                slant=rng.uniform(-.4,.63) if edge else rng.uniform(-.71,.72)
-                phi=rng.random()*6.28
-                for k in range(10):
-                    v=(k/9-.5)*2
-                    mid=x+v*slant*along+w*math.sin(6*v+phi)
-                    radius=w*math.sqrt(1.-v*v)*rng.uniform(.4,1.42)
-                    for s in [-1,1]:
-                        dx=side*(mid+s*radius)
-                        dy=y+v*along+rng.uniform(-.038,.038)
-                        dz=z*(.51+.75*rng.random())+.018*math.cos(v*2.91)
-                        verts.append(Gf.Vec3f(dx,dy,dz))
-                        uv.append(Gf.Vec2f(dx/5.8,dy/6.21))
-                    if k:
-                        a=n+2*k
-                        idx.extend([a-2,a-1,a,a,a-1,a+1] if side>0 else [a-1,a-2,a,a-1,a,a+1])
-        mesh.CreatePointsAttr(verts)
-        mesh.CreateFaceVertexCountsAttr([3]*(len(idx)//3))
-        mesh.CreateFaceVertexIndicesAttr(idx)
-        mesh.CreateExtentAttr(UsdGeom.PointBased.ComputeExtent(Vt.Vec3fArray(verts)))
-        mesh.CreateSubdivisionSchemeAttr('none')
-        mesh.CreateDoubleSidedAttr(True)
-        st=UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st',Sdf.ValueTypeNames.TexCoord2fArray,UsdGeom.Tokens.vertex)
-        st.Set(Vt.Vec2fArray(uv))
-        mat=preview(stage,'SeaSpray%d'%j,g.linear(color),.41,.043)
-        matpath=str(mat.GetPath())
-        shader=UsdShade.Shader.Get(stage,matpath+'/Surface')
-        g.bind_surface_maps(stage,matpath,shader,'Sea',g.linear(color))
-        shader.GetInput('diffuseColor').DisconnectSource()
-        shader.GetInput('roughness').DisconnectSource()
-        anim=stage.GetPrimAtPath(matpath+'/Drift').GetAttribute('inputs:translation')
-        anim.Set(Gf.Vec2f(0,-92-18*j),1800)
-        anim.Set(Gf.Vec2f(0,(-92-18*j)*stage.GetEndTimeCode()/1800.),stage.GetEndTimeCode())
-        UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(mat)
-        spread=mesh.AddScaleOp()
-        for frame in range(0,int(stage.GetEndTimeCode())+4,6):
-            t=frame/FPS
-            spread.Set(Gf.Vec3f(1+.026*math.sin(3.31*t+j*1.99),1+.011*math.cos(5.37*t+j),1),frame)
+    surface.gulf(stage,MARINA,g.linear('095061'))
+    surface.wake(stage,MARINA,frames)
 
 def build():
     subprocess.run(['node',str(ROOT/'signature'/'extract.cjs')],cwd=ROOT,check=True)
@@ -270,6 +193,9 @@ def build():
                     if frame+off<=end:attr.Set(attr.Get(frame),frame+off)
     print('Authoring the Dubai coast',flush=True)
     coast(stage,data,copy)
+    for part in (COAST+'/Atlantis_The_Palm/Geometry', VESSEL+'/Geometry', VESSEL+'/Interior/Cabins'):
+        print('Redundant faces removed',part,surface.clean_faces(stage,part),flush=True)
+    surface.finish_materials(stage)
     move(stage,ship,data)
     water(stage,data['frames'])
     stage.GetRootLayer().customLayerData={
@@ -279,8 +205,11 @@ def build():
         'vessel':'Signature Model Yacht',
         'route':'Dubai Marina to Dubai Creek'}
     print('Exporting',flush=True)
-    assert stage.GetRootLayer().Export(str(STAGE))
-    result=Usd.Stage.Open(str(STAGE))
+    # Validate alongside the live file before publishing the replacement.
+    candidate=STAGE.with_suffix('.building.usdc')
+    if not stage.GetRootLayer().Export(str(candidate)):
+        raise RuntimeError('Could not write the Signature yacht')
+    result=Usd.Stage.Open(str(candidate))
     assert result and len(result.GetUsedLayers())>=1
     assert len(list(result.GetPrimAtPath(VESSEL+'/Geometry').GetChildren()))>20
     assert len(list(result.GetPrimAtPath(VESSEL+'/Interior/Cabins').GetChildren()))>12
@@ -294,6 +223,8 @@ def build():
         c=UsdGeom.Camera.Get(result,RIDE).ComputeLocalToWorldTransform(frame).ExtractTranslation()
         assert 12<(p-c).GetLength()<160 and c[2]>1.4
         print(name,frame,tuple(round(x,1) for x in p))
+    del result, prim, attr
+    candidate.replace(STAGE)
     print('Verified',STAGE.name,STAGE.stat().st_size,'bytes',end/FPS,'seconds')
 
 if __name__=='__main__':

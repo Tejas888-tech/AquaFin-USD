@@ -9,6 +9,7 @@ import time
 from pxr import Usd, UsdGeom, Gf
 from pathlib import Path
 import carb
+import omni.appwindow
 import omni.kit.app
 import omni.usd
 import omni.timeline
@@ -35,7 +36,6 @@ class Onboard:
     """Keep the visitor in local deck coordinates while the ship travels."""
     def __init__(self,ride):
         import carb.input as ci
-        import omni.appwindow
         import runpy
         self.ride=ride
         g=runpy.run_path(str(ROOT/'generate_waterfront_isaac_sim.py'))
@@ -145,13 +145,12 @@ class Ride:
         self.tl.set_looping(True)
         self.tl.set_current_time(0.)
         self.vp.camera_path=self.ride
-        self.vp.resolution=(1280,720)
         self.chapter=-1
         self.buttons={}
         self.last=None
         self.captured=set()
-        self.panel=ui.Window('AquaFin  |  Signature Model Yacht',width=325,height=309,
-             position_x=max(12,ui.Workspace.get_main_window_width()-348),position_y=76)
+        self.panel=ui.Window('AquaFin  |  Signature Model Yacht',width=325,height=315,
+             position_x=max(12,ui.Workspace.get_main_window_width()-362),position_y=76)
         self.panel.frame.set_style({
           'Button':{'border_radius':4,'background_color':0xff514336,'font_size':13},
           'Button:hovered':{'background_color':0xff806120},
@@ -182,8 +181,12 @@ class Ride:
                 views([('Cabin',5),('En suite',6),('Twins',7),('Galley',3)])
                 views([('Flybridge',8),('Pool',12),('Sky bar',14),('Spa bar',15)])
                 views([('Upper helm',9),('Wake',10),('Swim step',13),('Lounge',18)])
-                self.tip=ui.Label('Next stop    Bluewaters',height=23)
+                with ui.HStack(height=24,spacing=4):
+                    self.tip=ui.Label('Next stop    Bluewaters')
+                    self.detail=ui.Button('',width=107,clicked_fn=self.toggle_resolution,
+                                          tooltip='Switch between detailed 1080p and smoother 900p playback')
                 ui.Label('WASD walk  /  Q E turn  /  U J look  /  R reset',height=19)
+        self.set_resolution(sharp=False)
         self.subscribe=None
         self.walk=Onboard(self)
         self.last_wall=time.monotonic()
@@ -196,6 +199,16 @@ class Ride:
     def toggle(self):
         if self.tl.is_playing():self.tl.pause()
         else:self.tl.play(looping=True)
+
+    def toggle_resolution(self):
+        self.set_resolution(sharp=self.vp.resolution[0]!=1920)
+
+    def set_resolution(self,sharp):
+        carb.settings.get_settings().set('/rtx/post/dlss/execMode',2 if sharp else 0)
+        self.vp.resolution=(1920,1080) if sharp else (1600,900)
+        self.detail.text='Detail 1080p' if sharp else 'Smooth 900p'
+        self.frame_count=0
+        self.last_perf=time.monotonic()
 
     def jump(self,n,restart=False):
         self.view(self.ride)
@@ -222,6 +235,13 @@ class Ride:
             self.panel.visible=False
             return
         t=self.tl.get_current_time()
+        if os.environ.get('AF_RIDE_PROFILE')=='1':
+            now=time.monotonic()
+            self.frame_count+=1
+            if now-self.last_perf>5:
+                log(('Kit updates/s',tuple(self.vp.resolution),round(self.frame_count/(now-self.last_perf),2)))
+                self.last_perf=now
+                self.frame_count=0
         i=max(0,min(len(self.chapters)-1,bisect.bisect_right(self.starts,t)-1))
         current=str(self.vp.camera_path)
         self.walk.update(current)
@@ -253,6 +273,11 @@ async def start():
             await app.next_update_async()
             if step>115 and ctx.get_stage() and get_active_viewport() and not ctx.get_stage_loading_status()[2]:break
         await asyncio.sleep(2)
+        # The editor restores its previous window size after processing launch flags.
+        # Let it finish resizing before we position the ride panel beside the viewport.
+        editor=omni.appwindow.get_default_app_window()
+        if editor and not editor.is_maximized() and not editor.is_fullscreen():
+            editor.maximize_window()
         log('Opening '+str(FILE))
         ok,problem=await ctx.open_stage_async(str(FILE))
         if not ok:raise RuntimeError(problem)
@@ -267,6 +292,9 @@ async def start():
         opts.set('/app/player/minFrameRate',8)
         opts.set('/rtx/rendermode','RaytracedLighting')
         opts.set('/rtx/post/motionblur/enabled',False)
+        # Keep thin rails stable. These settings belong to this Kit process.
+        opts.set('/rtx-transient/dlssg/enabled',False)
+        opts.set('/rtx/post/aa/op',3)
         for _ in range(20):await app.next_update_async()
         viewport=get_active_viewport()
         stage=ctx.get_stage()
@@ -277,19 +305,13 @@ async def start():
         for _ in range(72):await app.next_update_async()
         ride.subscribe=app.get_update_event_stream().create_subscription_to_pop(ride.tick,name='AquaFin Signature')
         ride.last_wall=time.monotonic()
-        ride.tl.play(looping=True)
+        start_at=os.environ.get('AF_RIDE_START','1')
+        chapter=int(start_at)-1 if start_at.isdigit() else 0
+        ride.jump(chapter if 0 <= chapter < len(ride.chapters) else 0,True)
         log('Playback requested')
-        # Let Kit finish loading the stage before overlapping rendering and
-        # simulation. Only the main loop paces frames for this session.
         await app.next_update_async()
-        for loop in ('present', 'rendering_0', 'rendering_1'):
-            opts.set('/app/runLoops/' + loop + '/rateLimitEnabled', False)
-        opts.set('/app/renderer/waitIdle', False)
-        opts.set('/app/hydraEngine/waitIdle', False)
-        opts.set('/app/runLoops/main/rateLimitFrequency', 60.0)
-        opts.set('/app/runLoops/main/rateLimitUseBusyLoop', True)
-        opts.set('/app/runLoops/main/rateLimitEnabled', True)
-        opts.set('/app/asyncRendering', True)
+        log(('RTX',tuple(viewport.resolution),'AA',opts.get('/rtx/post/aa/op'),
+             'DLSS',opts.get('/rtx/post/dlss/execMode'),'FrameGen',opts.get('/rtx-transient/dlssg/enabled')))
     except Exception:
         log(traceback.format_exc())
         raise

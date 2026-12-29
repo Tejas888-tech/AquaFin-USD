@@ -17,7 +17,7 @@ window.AquaFinRail=function(mat){
  };
 };
 
-window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,maps,boardLamp,restore}){
+window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,studio,maps,boardLamp,restore}){
  const $=id=>document.getElementById(id),dlg=$('voyage'),area=$('seaDrag'),docs=$('svDocs');
  const V=(...v)=>new T.Vector3(...v),pi=Math.PI,TAU=2*pi;
  const clamp=(a,l,h)=>Math.max(l,Math.min(a,h)),smooth=(a,b,t)=>a+(b-a)*t;
@@ -28,6 +28,39 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
  scene.fog=new T.FogExp2(0xbdd6e4,.000331);
  scene.add(boat);boat.add(model,rig);rig.add(cam);
  model.rotation.set(-pi/2,pi,0,'YXZ');
+ // Match the USD surface cleanup only in the cruise. Share the original
+ // attributes (including texture seams) and leave the island buffers alone.
+ function cleanGeometry(src){
+  const p=src.attributes.position.array,ix=src.index.array,kept=[],seen=new Set();
+  const ids=new Map(),vertex=new Uint32Array(p.length/3);
+  for(let i=0;i<p.length;i+=3){
+   const key=Math.round(p[i]*1e5)+','+Math.round(p[i+1]*1e5)+','+Math.round(p[i+2]*1e5);
+   if(!ids.has(key))ids.set(key,ids.size);
+   vertex[i/3]=ids.get(key);
+  }
+  const a=V(),b=V(),c=V();
+  for(let i=0;i<ix.length;i+=3){
+   a.fromArray(p,ix[i]*3);b.fromArray(p,ix[i+1]*3);c.fromArray(p,ix[i+2]*3);
+   if(b.sub(a).cross(c.sub(a)).lengthSq()<=1e-20)continue;
+   const key=[vertex[ix[i]],vertex[ix[i+1]],vertex[ix[i+2]]].sort((x,y)=>x-y).join(',');
+   if(seen.has(key))continue;
+   seen.add(key);kept.push(ix[i],ix[i+1],ix[i+2]);
+  }
+  if(kept.length===ix.length)return src;
+  const geo=new T.BufferGeometry();
+  for(const [key,attr] of Object.entries(src.attributes))geo.setAttribute(key,attr);
+  geo.setIndex(kept);geo.boundingSphere=src.boundingSphere;
+  return geo;
+ }
+ const geometry={...source};
+ for(const [asset,names] of Object.entries({
+  Superyacht:['Olive','Lime','Lemon','SatinGold'],
+  MotorSuite:['SatinGold','Leather','Olive','Lime','Lemon'],
+  Palace:['RoseStone','LightWash','Vault']
+ })){
+  geometry[asset]={...source[asset]};
+  for(const name of names)if(source[asset][name])geometry[asset][name]=cleanGeometry(source[asset][name]);
+ }
  // Rasterise the actual cabin and deck triangles once in vessel coordinates.
  // Filtered levels of this occupancy volume give soft contact shading that
  // stays attached to the furniture through rolls, deck changes and sunsets.
@@ -87,11 +120,13 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
  }
  // A separate linear cube records the city's actual elevations. Sample the
  // radiance directly, avoiding a full environment prefilter on every update.
- const coastCube=new T.WebGLCubeRenderTarget(low?128:256,{generateMipmaps:false,minFilter:T.LinearFilter});
+ const captureTarget=()=>new T.WebGLCubeRenderTarget(low?128:256,{generateMipmaps:false,minFilter:T.LinearFilter});
+ let coastCube=captureTarget(),spareCube=captureTarget();
+ const coastCurrent={value:coastCube.texture},coastPrior={value:coastCube.texture},coastMix={value:1};
  const probeCam=new T.PerspectiveCamera(90,1,.24,5300);
  const probeFaces=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
  const captureOrder=[0,4,1,5,2,3],probeOrigin=V(),probeTarget=V();
- let captureFace=6,lastProbe=-20,probeGold=-2;
+ let captureFace=6,lastProbe=-20,probeGold=-2,blendStart=-20;
  const marineGlass=[],clockTime={value:0},tint={value:1};
  for(const asset of ['Superyacht','MotorSuite']){
   for(const [name,geo] of Object.entries(geometry[asset])){
@@ -125,35 +160,40 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
     }
    }
    if(name==='MarineGlass'){
-    mat.color.set(0x9ac5d2);mat.roughness=.08;mat.metalness=.21;mat.opacity=.119;mat.transparent=true;mat.depthWrite=false;mat.forceSinglePass=true;marineGlass.push(mat);
+    mat.color.set(0x9ac5d2);mat.roughness=.155;mat.metalness=0;mat.opacity=.119;mat.transparent=true;mat.depthWrite=false;mat.forceSinglePass=true;marineGlass.push(mat);
    }
    if(name==='SatinRail')window.AquaFinRail(mat);
    if(name==='MarineSteel'||name==='Brass'){mat.metalness=.73;mat.roughness=.296;mat.envMapIntensity=.78}
-   if(name==='PearlHull'){mat.roughness=.222;mat.envMapIntensity=.36}
+   if(name==='MarineSteel'){mat.roughness=.285;mat.metalness=.74}
    if(/LampEdge|Opal|Alabaster|Amber/.test(name)){mat.emissive.set(0xffb464);mat.emissiveIntensity=1.62}
 
    if(['Polar','PearlHull','Quilt','PoolRipple','PoolGlass','MarineGlass','MarineSteel','IceGlass','PoolLiner','Chalk','SilkOak','Wool'].includes(name)){
-    if(name==='Polar'||name==='PearlHull'){mat.metalness=.16;mat.roughness=.208;mat.envMapIntensity=.26}
-    if(name==='PoolGlass'){mat.transparent=true;mat.depthWrite=false;mat.opacity=.477;mat.forceSinglePass=true;mat.color.set(0x57bfca);mat.envMapIntensity=.19;mat.roughness=.052}
-    if(name==='PoolRipple'){mat.color.set(0x239ca7);mat.transparent=true;mat.opacity=.756;mat.depthWrite=false;mat.forceSinglePass=true}
+    if(name==='Polar'||name==='PearlHull'){mat.metalness=.035;mat.roughness=.235;mat.envMapIntensity=.26}
+    if(name==='PoolGlass'){mat.transparent=true;mat.depthWrite=false;mat.opacity=.477;mat.forceSinglePass=true;mat.color.set(0x57bfca);mat.envMapIntensity=.19;mat.roughness=.118;mat.metalness=0}
+    if(name==='PoolRipple'){mat.color.set(0x239ca7);mat.transparent=true;mat.opacity=.756;mat.depthWrite=false;mat.forceSinglePass=true;mat.roughnessMap=null;mat.roughness=.165;mat.metalness=0}
     mat.customProgramCacheKey=()=>'aquafin.marine.'+name;
     mat.onBeforeCompile=shader=>{
      shader.uniforms.oceanClock=clockTime;shader.uniforms.golden=tint;
-     shader.uniforms.harbourView={value:coastCube.texture};
+     shader.uniforms.harbourView=coastCurrent;
+     shader.uniforms.harbourPrior=coastPrior;
+     shader.uniforms.harbourMix=coastMix;
      shader.vertexShader='varying vec3 boatP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nboatP=position;');
-     shader.fragmentShader='uniform samplerCube harbourView; varying vec3 boatP;uniform float oceanClock,golden;\n'+shader.fragmentShader;
+     shader.fragmentShader=[
+      'uniform samplerCube harbourView,harbourPrior; varying vec3 boatP;uniform float oceanClock,golden,harbourMix;',
+      'vec3 coastAt(vec3 d){return mix(textureCube(harbourPrior,d).rgb,textureCube(harbourView,d).rgb,harbourMix);}',
+      shader.fragmentShader].join('\n');
      const fx={
       MarineGlass:[
        'vec3 glassRay=reflect(-localViewV,normalize(normal));',
        'vec3 wr=inverseTransformDirection(glassRay,viewMatrix);',
-       'vec3 viewCoast=textureCube(harbourView,wr).rgb;',
+       'vec3 viewCoast=coastAt(wr);',
        'float atSea=smoothstep(.14,.6,opacity);',
        'vec3 coat=mix(vec3(.362,.588,.664),vec3(.46,.54,.631),golden);',
        'float gasket=smoothstep(.005,.058,abs(boatP.z-3.287));',
-       'outgoingLight=mix(outgoingLight*.57,coat*viewCoast*(.84+.65*fres),.42+.41*atSea)*(.76+gasket*.24);',
+       'outgoingLight=mix(outgoingLight*.61,coat*viewCoast*(.82+.56*fres),.28+.42*atSea)*(.76+gasket*.24);',
        'diffuseColor.a=opacity*(.858+.14*fres)+fres*.126;'
       ],
-      Polar:['vec3 paintReflect=textureCube(harbourView,reflect(-inverseTransformDirection(localViewV,viewMatrix),worldN)).rgb;',
+      Polar:['vec3 paintReflect=coastAt(reflect(-inverseTransformDirection(localViewV,viewMatrix),worldN));',
              'outgoingLight+=paintReflect*(.017+.081*fres);',
              'outgoingLight+=vec3(.31,.116,.036)*golden*(.49+.51*ripple)*max(0.,-dot(worldN,vec3(0,1,0)));',
              'outgoingLight+=vec3(.005,.017,.026)*ripple;',
@@ -164,13 +204,13 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
        'vec3 keelRay=inverseTransformDirection(reflect(-localViewV,normal),viewMatrix);',
        'float bounced=1.-smoothstep(.093,2.48,boatP.z);',
        'outgoingLight*=mix(vec3(1.),vec3(.58,.736,.807),bounced);',
-       'outgoingLight+=textureCube(harbourView,keelRay).rgb*(.041+.173*fres);',
+       'outgoingLight+=coastAt(keelRay)*(.036+.13*fres);',
        'outgoingLight+=vec3(.059,.173,.184)*bounced*ripple;'],
       MarineSteel:[
        'vec3 chrome=inverseTransformDirection(reflect(-localViewV,normal),viewMatrix);',
        'float horizon=smoothstep(-.095,-.01,chrome.y)*(1.-smoothstep(.014,.224,chrome.y));',
        'vec3 reflectedSky=mix(vec3(.029,.082,.106),vec3(.669,.745,.838),smoothstep(-.235,.382,chrome.y));',
-       'vec3 quayLight=textureCube(harbourView,chrome).rgb;',
+       'vec3 quayLight=coastAt(chrome);',
        'reflectedSky=mix(reflectedSky,quayLight,.65-.24*smoothstep(7.,34.,length(vViewPosition)));',
        'outgoingLight=.37*outgoingLight/(1.+.42*outgoingLight)+reflectedSky*(.47+.294*fres)+horizon*mix(vec3(.41,.464,.49),vec3(.548,.34,.18),golden)*(1.-.81*smoothstep(4.,25.,length(vViewPosition)));'
       ],
@@ -186,7 +226,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
         'outgoingLight+=vec3(.044)*smoothstep(.89,.98,max(tile.x,tile.y));'],
       PoolGlass:[
        'vec3 frontRay=inverseTransformDirection(reflect(-localViewV,normal),viewMatrix);',
-       'vec3 harbour=textureCube(harbourView,frontRay).rgb;',
+       'vec3 harbour=coastAt(frontRay);',
        'float upperPool=step(4.,boatP.z);',
        'float x=boatP.x-.579*upperPool;',
        'float z=(boatP.z-mix(1.188,5.278,upperPool))/mix(1.588,.773,upperPool);',
@@ -205,14 +245,15 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
        'vec3 poolRay=inverseTransformDirection(reflect(-localViewV,normal),viewMatrix);',
        'float shine=.12+.55*pow(max(0.,1.-abs(lines)*.77),7.);',
        'outgoingLight=mix(outgoingLight*.34,vec3(.006,.156,.209),.796)+vec3(.353,.756,.843)*(ripple*.117+shine*.37+fres*.381);',
-       'vec3 poolHighlight=textureCube(harbourView,normalize(poolRay+.059*vec3(cos(p.x-t),lines,sin(p.y+t)))).rgb;',
+       'vec3 poolHighlight=coastAt(normalize(poolRay+.059*vec3(cos(p.x-t),lines,sin(p.y+t))));',
        'outgoingLight=mix(outgoingLight,poolHighlight*(.68+.37*shine),.198+.401*fres);',
        'vec2 riff=boatP.xy*vec2(17.,33.);riff+=vec2(2.9*sin(p.y*1.83+t)+sin(p.x*1.17),2.31*cos(p.x*2.1-t*.87)+sin(p.y+t));',
        'float wavelets=sin(riff.x+sin(riff.y*.38+t)+t)*cos(riff.y+sin(riff.x*.35-t)+t*.47);',
        'float caustic=exp(-12.*abs(wavelets+.4*sin(riff.x*.48+riff.y*.31)))*(1.-smoothstep(.22,1.28,length(fwidth(riff))));outgoingLight+=vec3(.16,.247,.296)*(.09*wavelets+.57*caustic);'
       ],
       IceGlass:['float star=fract(sin(dot(floor(boatP.xy*108.),vec2(17.59,311.14)))*8922.77);',
-       'outgoingLight+=vec3(.53,.91,1.)*step(.951,star)*(.58+sin(star*211.+oceanClock)*.25);'],
+       'float scale=1.-smoothstep(.32,1.,length(fwidth(boatP.xy))*108.);',
+       'outgoingLight+=vec3(.53,.91,1.)*mix(.028,step(.951,star)*(.58+sin(star*211.+oceanClock)*.25),scale);'],
       SilkOak:['vec2 woodUV=vec2(boatP.x+boatP.y,boatP.z);',
        'float grain=sin(woodUV.x*348.+sin(woodUV.y*4.9)*3.31+sin(woodUV.x*55.));',
        'outgoingLight=outgoingLight*(1.+grain*.049*(1.-smoothstep(.002,.016,fwidth(woodUV.x))))+vec3(.049,.028,.014);'],
@@ -823,7 +864,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
    const h=Math.atan2(local.y-(room.levels[state.deck]||0)-state.eye,Math.hypot(local.x,local.z));
    state.yaw+=delta(state.yaw,q)*(1-Math.exp(-3.65*dt));state.pitch=decay(state.pitch,state.deck===3?-.093:h*.73-.046,dt,4.12);
   }
-  const near=(state.deck===3&&!xrSession) ? .38 : .045;
+  const near=(state.deck===3&&!xrSession) ? (riding?.65:.38) : .045;
   if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   if(riding)rideCamera(p,angle);
   else if(state.deck===3){
@@ -871,67 +912,100 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
    if(Math.abs(cam.fov-next)>.002){cam.fov=next;cam.updateProjectionMatrix()}
   }
  }
- function sampleCoast(){
+ function sampleCoast(canCapture){
   if(renderer.xr.isPresenting)return;
+  const progress=clamp((time-blendStart)/.26,0,1);
+  coastMix.value=progress*progress*(3-2*progress);
+  if(progress>=1)coastPrior.value=coastCurrent.value;
   const gap=probeOrigin.distanceTo(boat.position);
   const jump=gap>90||firstPaint||lastProbe<0;
-  if(jump||captureFace>=6&&(gap>(low?35:13)||Math.abs(tint.value-probeGold)>.13||time-lastProbe>5)){
+  if(jump||captureFace>=6&&progress>=1&&(gap>(low?35:13)||Math.abs(tint.value-probeGold)>.13||time-lastProbe>5)){
    captureFace=0;probeGold=tint.value;lastProbe=time;probeOrigin.copy(boat.position);probeOrigin.y=5.34;
   }
-  if(captureFace===6)return;
+  if(captureFace===6||!canCapture)return;
+  // Draw one face on a free frame. Never sample a half-updated skyline in
+  // the upper deck glazing, even when a landmark jump spans several km.
   const prev=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
   const reflect=sea.uniforms.useRef,used=reflect.value;
-  const hidden=model.children.filter(child=>child.visible&&child.isMesh);
   try{
-   for(const part of hidden)part.visible=false;
+   boat.visible=false;
    reflect.value=0;renderer.shadowMap.needsUpdate=false;
    probeCam.position.copy(probeOrigin);
-   const limit=jump?6:captureFace+1;
-   while(captureFace<limit){
-    const face=captureOrder[captureFace++];
-    probeCam.up.set(0,face===2||face===3?0:-1,face===2?1:face===3?-1:0);
-    probeCam.lookAt(probeTarget.fromArray(probeFaces[face]).add(probeOrigin));
-    renderer.setRenderTarget(coastCube,face);renderer.render(scene,probeCam)
+   const face=captureOrder[captureFace++];
+   probeCam.up.set(0,face===2||face===3?0:-1,face===2?1:face===3?-1:0);
+   probeCam.lookAt(probeTarget.fromArray(probeFaces[face]).add(probeOrigin));
+   renderer.setRenderTarget(spareCube,face);renderer.render(scene,probeCam);
+   if(captureFace===6){
+    coastPrior.value=coastCube.texture;coastCurrent.value=spareCube.texture;
+    [coastCube,spareCube]=[spareCube,coastCube];blendStart=time;coastMix.value=0;
    }
   }finally{
-   for(const part of hidden)part.visible=true;
+   boat.visible=true;
    renderer.setRenderTarget(prev);reflect.value=used;renderer.shadowMap.needsUpdate=shadow;
+  }
+ }
+ // Keep presentation independent of simulated time. Use sustained frame
+ // intervals to adjust only the pixel budget, never the scene or route.
+ let tier=0,framesInWindow=0,secondsInWindow=0,slowWindows=0,fastWindows=0;
+ function pace(dt){
+  if(xrSession||firstPaint||underCover||frame<12||dt<=0)return;
+  framesInWindow++;secondsInWindow+=Math.min(dt,.25);
+  if(secondsInWindow<1.5)return;
+  const fps=framesInWindow/secondsInWindow;
+  slowWindows=fps<49?slowWindows+1:0;
+  fastWindows=fps>57?fastWindows+1:0;
+  framesInWindow=secondsInWindow=0;
+  if((slowWindows>=2&&tier<2)||(fastWindows>=8&&tier>0)){
+   tier+=slowWindows>=2?1:-1;slowWindows=fastWindows=0;
+   fitPixels(dlg.clientWidth,dlg.clientHeight);
   }
  }
  function paint(ms,frameXR){
   if(!active)return;
-  const dt=last?clamp((ms-last)/1000,0,.067):.016;last=ms;
-  if(document.hidden&&!xrSession)return;
+  if(document.hidden&&!xrSession){last=0;return}
+  const elapsed=last?(ms-last)/1000:1/60;last=ms;
+  pace(elapsed);
+  const dt=clamp(elapsed,0,.067);
   time+=dt;frame++;
   if(xrSession)vrInput(frameXR);
   if(guided)guideFrame(dt);else if(!underCover&&!riding)locomotion(dt);
   positionBoat(dt);
   if(frame%5===1||firstPaint){updateHud();ambientAudio?.update();if(firstPaint||state.deck===2||state.place===4||state.place===3)plot()}
   boat.updateMatrixWorld(true);
-  if(!xrSession)sampleCoast();
   // Only the yacht casts and receives this shadow. Keep the cached projection
   // in hull space so it follows travel, turns and swell between shadow passes.
   const refreshShadow=firstPaint||renderer.shadowMap.needsUpdate||renderer.shadowMap.autoUpdate||
-   !sun.shadow.map||time-lastShadow>(xrSession?.21:low?.16:.075);
+   !sun.shadow.map||time-lastShadow>(xrSession?.21:low?.16:.075+.024*tier);
   if(refreshShadow){
    renderer.shadowMap.needsUpdate=true;lastShadow=time
   }else{
    sun.shadow.matrix.multiplyMatrices(shadowFromBoat,boatFromWorld.copy(boat.matrixWorld).invert());
   }
   const reflections=!xrSession&&state.deck!==1;
-  if(reflections&&(time-lastReflect>(low?.143:.065)||firstPaint)){
+  const mirrorDue=reflections&&(firstPaint||!sea.uniforms.useRef.value||
+   time-lastReflect>(low?.143:.065+.019*tier)&&(!refreshShadow||time-lastReflect>.19));
+  if(!xrSession)sampleCoast(!mirrorDue&&(!refreshShadow||time-lastProbe>.4));
+  if(mirrorDue){
    sea.mirror(cam,true);lastReflect=time
   }else if(!reflections)sea.uniforms.useRef.value=0;
   renderer.render(scene,cam);
-  // The water reflection or the main render may have drawn the new map.
+  // Only the main pass refreshes the hull's shadow.
   if(refreshShadow)shadowFromBoat.multiplyMatrices(sun.shadow.matrix,boat.matrixWorld);
   firstPaint=false
+ }
+ function fitPixels(w,h){
+  if(!w||!h)return;
+  const budget=(low?[1450000,1130000,921600]:[2840000,2073600,1440000])[tier];
+  const ideal=Math.min(Math.max(low?1:1.25,devicePixelRatio||1),1.75);
+  // Back off supersampling even if this window already fits the cap.
+  const ratio=Math.min(Math.max(1,ideal*(1-.1*tier)),Math.sqrt(budget/(w*h)));
+  if(Math.abs(renderer.getPixelRatio()-ratio)>.0001)renderer.setPixelRatio(ratio);
  }
  function resize(){
   if(!active||xrSession||renderer.xr.isPresenting)return;
   const w=dlg.clientWidth,h=dlg.clientHeight;if(!w||!h)return;
   cam.aspect=w/h;cam.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(Math.max(low?1:1.25,devicePixelRatio||1),1.75,Math.sqrt((low?1450000:2840000)/(w*h))));
+  fitPixels(w,h);
   renderer.setSize(w,h,false);firstPaint=true;
  }
  function focusArea(){area.focus({preventScroll:true})}
@@ -1115,7 +1189,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry,look,D,daySky,studio,m
    originHash=location.hash==='#voyage'?'':location.hash;
    if(location.protocol!=='file:')history.replaceState(history.state,'',location.pathname+location.search+'#voyage');
    renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.955;
-   last=0;firstPaint=true;resize();
+   last=0;framesInWindow=secondsInWindow=slowWindows=fastWindows=0;firstPaint=true;resize();
    if(frame===0)place(16);toggle('svSun',!!targetGold);
    if(distance>=length){distance=0;cruising=true;speed=5;faceShore(false)}
    guideLabel();lightButton();runButton();updateHud(true);

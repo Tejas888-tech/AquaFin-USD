@@ -59,7 +59,7 @@ window.AquaFinCoast=function(T,scene,geometry,look,sea,low){
    'float sky=smoothstep(.0,.53,r.y+.04);',
    'float fresnel=pow(1.-min(1.,abs(dot(v,n))),3.);',
    'float azi=atan(r.x,r.z)*38.;',
-   'float block=random(vec2(floor(azi),11.));',
+   'float block=mix(random(vec2(floor(azi),11.)),random(vec2(floor(azi)+1.,11.)),smoothstep(.28,.72,fract(azi)));',
    'float edgeSky=smoothstep(-.014,.016,r.y-.03-.38*block*block);',
    'vec3 dome=mix(vec3(.505,.662,.821),vec3(.074,.286,.544),sky);',
    'dome=mix(dome,mix(vec3(.844,.49,.312),vec3(.154,.164,.278),sky),gold);',
@@ -75,6 +75,7 @@ window.AquaFinCoast=function(T,scene,geometry,look,sea,low){
    'vec3 suite=vec3(.011,.025,.039)*(.741+.51*id)+vec3(.083,.074,.057)*(gauze+.23*ceiling);',
    'suite+=vec3(.72,.367,.122)*lit*gold*(.64+.36*ceiling)*(1.-.63*jamb);',
    'vec3 c=mix(suite,lens,.43+.37*fresnel);',
+   'c=mix(lens*.61+vec3(.009,.016,.023)+gold*vec3(.048,.024,.01),c,visibleBay);',
    'c*=mix(.9,shade,visibleBay*.73)*(.93+.146*id);',
    'float frameBand=1.-smoothstep(.002,.018+pw.x,min(u.x,1.-u.x));',
    'vec3 metal=mix(vec3(.163,.205,.222),vec3(.655,.633,.571),.23+.71*sun);',
@@ -515,8 +516,20 @@ window.AquaFinCoast=function(T,scene,geometry,look,sea,low){
  }
 
  function scatter(key,pts,glassy=false){
+  // A single bounding sphere for every palm on the coast defeats frustum
+  // culling in both the primary view and the reflected view. Preserve each
+  // individual transform and let Three.js reject only off-camera groups.
+  const plots=new Map();
+  for(const pt of pts){
+   const plot=key==='PalmB'?Math.floor(pt[0]/420):0;
+   if(!plots.has(plot))plots.set(plot,[]);
+   plots.get(plot).push(pt);
+  }
   for(const [mat,geo] of Object.entries(geometry[key])){
    const m=look[mat].clone();m.side=T.DoubleSide;
+   if(mat==='LagoonPane'){m.roughness=.223;m.metalness=.095}
+   if(mat==='LagoonShade'){m.roughness=.217;m.metalness=.105}
+   if(mat==='ReefGlass'){m.roughness=.213;m.metalness=.085}
    if(mat==='SatinRail')window.AquaFinRail(m);
    if(mat==='SailBlue'){
     m.envMapIntensity=.41;m.roughness=.25;
@@ -557,8 +570,8 @@ window.AquaFinCoast=function(T,scene,geometry,look,sea,low){
       stone ? 'float patina=fract(sin(dot(floor(unitP.xz*9.),vec2(12.11,38.92)))*8223.11);outgoingLight*=.661+.301*overhang+.043*pick+.026*patina;outgoingLight+=vec3(.185,.066,.018)*dusk*(.31+.69*overhang);'
        :room ? 'outgoingLight*=.66+.13*sin(unitP.x*18.6);outgoingLight+=vec3(.4,.165,.052)*dusk*(.04+.73*pick);'
        : [ 'vec3 hue=mix(vec3(.133,.281,.371),vec3(.341,.265,.241),dusk);',
-        'float high=sin(3.*rr.x+1.415*rr.z)*.075+.161;float stepId=floor(atan(rr.x,rr.z)*66.);',
-        'float edge=fract(sin(stepId*.973)*817.57);',
+        'float high=sin(3.*rr.x+1.415*rr.z)*.075+.161;float sector=atan(rr.x,rr.z)*66.;',
+        'float stepId=floor(sector);float edge=mix(fract(sin(stepId*.973)*817.57),fract(sin((stepId+1.)*.973)*817.57),smoothstep(.29,.71,fract(sector)));',
         'float bldg=1.-smoothstep(.031,.048,rr.y-high*edge-.148*edge);',
         'float facing=.23+.77*clamp(dot(vw,nWall),0.,1.);',
         'vec3 reflectPane=hue*(.37+clamp(rr.y,0.,.83))*(1.-(.22+.39*edge)*bldg);',
@@ -569,7 +582,7 @@ window.AquaFinCoast=function(T,scene,geometry,look,sea,low){
         'float head=abs(dot(nWall,vw));',
         'vec2 viewBack=paneUv+.265*vec2(dot(vw,vec3(nWall.z,0.,-nWall.x)),vw.y)/max(.37,head);',
         'float reveal=smoothstep(.004,.16,min(viewBack.x,1.-viewBack.x));',
-        'float venetian=.65+.29*cos(viewBack.y*54.);',
+        'float venetian=.65+.29*cos(viewBack.y*54.)*(1.-smoothstep(.026,.089,fwidth(stack.y)));',
         'float drape=step(.6,pick)*(1.-smoothstep(.001,.16+pick*.26,paneUv.x));',
         'viewIn+=vec3(.14,.114,.092)*drape*venetian;',
         'viewIn*=.51+.39*reveal+.16*head;',
@@ -622,10 +635,15 @@ window.AquaFinCoast=function(T,scene,geometry,look,sea,low){
      ].join('\n'));
     }
    }
-   const set=new T.InstancedMesh(geo,m,pts.length);
-   pts.forEach(([x,z,s,y=2,rot=x*1.61],i)=>{
-    tmp.position.set(x,y,z);tmp.rotation.set(-pi/2,rot,0,'YXZ');tmp.scale.setScalar(s);tmp.updateMatrix();set.setMatrixAt(i,tmp.matrix)
-   });if(key==='Corniche'){set.computeBoundingSphere();set.boundingSphere.radius+=39}scene.add(set)
+   for(const group of plots.values()){
+    const set=new T.InstancedMesh(geo,m,group.length);
+    group.forEach(([x,z,s,y=2,rot=x*1.61],i)=>{
+     tmp.position.set(x,y,z);tmp.rotation.set(-pi/2,rot,0,'YXZ');tmp.scale.setScalar(s);tmp.updateMatrix();set.setMatrixAt(i,tmp.matrix)
+    });
+    set.computeBoundingSphere();
+    if(key==='Corniche')set.boundingSphere.radius+=39;
+    scene.add(set)
+   }
   }
  }
  scatter('PalmB',palms.filter((p,i)=>i%(low?4:2)===0||(!low&&((p[0]>1140&&p[0]<1600)||(p[0]>2240&&p[0]<2390)||p[1]<0))));

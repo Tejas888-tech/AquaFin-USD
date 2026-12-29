@@ -8,10 +8,32 @@ window.AquaFinSea=function(T,scene,renderer,boat,maps,low,geometry,look){
  const noise=new T.DataTexture(bytes,N,N);
  noise.minFilter=T.LinearMipmapLinearFilter;noise.magFilter=T.LinearFilter;
  noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.generateMipmaps=true;noise.needsUpdate=true;
- const rt=new T.WebGLRenderTarget(low?512:960,low?288:540,{depthBuffer:true});
+ // A rough water surface reflects broad areas of the city. Keep the sharp
+ // architecture in the main pass and prefilter only the reflected image.
+ const mip=renderer.capabilities.isWebGL2;
+ const rt=new T.WebGLRenderTarget(low?512:960,low?288:540,{depthBuffer:true,
+  generateMipmaps:mip,minFilter:mip?T.LinearMipmapLinearFilter:T.LinearFilter});
  const refcam=new T.PerspectiveCamera(),sun=V();
  const uniforms={tm:{value:0},sunVec:{value:sun},noiseTex:{value:noise},gold:{value:0},rough:{value:0},hull:{value:V()},flow:{value:0},
-  foamTex:{value:maps['Linen_rough.jpg']},fwd:{value:new T.Vector2()},refImg:{value:rt.texture},refPV:{value:new T.Matrix4()},useRef:{value:0}};
+  gulfTex:{value:noise},washTex:{value:noise},sprayTex:{value:noise},ready:{value:0},
+  fwd:{value:new T.Vector2()},refImg:{value:rt.texture},refPV:{value:new T.Matrix4()},useRef:{value:0}};
+ // Use the same linear data maps as the Isaac Sim scene. Start sailing
+ // immediately with analytic waves while the three images are in transit.
+ let loadedAt=Infinity;
+ if(location.protocol!=='file:'){
+  const loader=new T.TextureLoader();
+  const fields=['SignatureGulfNormal','SignatureWakeMask','SignatureSpindrift'];
+  Promise.all(fields.map(name=>loader.loadAsync('Materials/'+name+'.png'))).then(textures=>{
+   textures.forEach((tex,i)=>{
+    tex.colorSpace=T.NoColorSpace;
+    if(i!==1)tex.wrapS=tex.wrapT=T.RepeatWrapping;
+    tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    tex.needsUpdate=true;
+   });
+   [uniforms.gulfTex.value,uniforms.washTex.value,uniforms.sprayTex.value]=textures;
+   loadedAt=uniforms.tm.value;
+  }).catch(()=>console.warn('AquaFin: using analytic waves while the Signature maps are unavailable.'));
+ }
  const code=[
  'uniform float tm, gold, rough, flow;',
  'uniform vec3 sunVec, hull;',
@@ -65,43 +87,47 @@ window.AquaFinSea=function(T,scene,renderer,boat,maps,low,geometry,look){
   uniforms,side:T.DoubleSide,
   vertexShader:code+wave+'\nvarying vec3 wp;void main(){wp=position+vec3(hull.x,0.,hull.z);wp.y=wave(wp.xz)*(1.-smoothstep(70.,280.,length(position)));gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}',
   fragmentShader:code+wave+'\n'+[
-   'uniform sampler2D refImg,foamTex;uniform mat4 refPV;uniform float useRef;varying vec3 wp;',
+   'uniform sampler2D refImg,gulfTex,washTex,sprayTex;uniform mat4 refPV;uniform float useRef,ready;varying vec3 wp;',
    'void main(){',
    ' vec2 p=wp.xz;vec3 eye=cameraPosition-wp;float dist=length(eye);vec3 v=normalize(eye);',
-   ' vec2 a=p-hull.xz;float aft=-dot(a,fwd);float beam=abs(dot(a,vec2(fwd.y,-fwd.x)));',
+   ' vec2 a=p-hull.xz;float aft=-dot(a,fwd);float side=dot(a,vec2(fwd.y,-fwd.x));float beam=abs(side);',
    // The waterline moves during heave and roll. Exclude the dry space inside
    // the lower hull in vessel coordinates, retaining all waves outside the chine.
    ' float chine=min(2.73,1.984+.337*(aft+9.08));',
    ' if(aft> -9.08 && aft<8.19 && beam<chine)discard;',
    ' float wash=max(0.,aft+9.7);',
    ' float hot=smoothstep(-10.,-4.,aft)*(1.-smoothstep(28.,103.,aft))*flow;',
-   ' float shoal=smoothstep(0.,18.,wash);',
    ' float phase=beam-1.7-.256*wash;',
    ' float swell=1.-smoothstep(32.,170.,dist);',
-   ' vec2 g=vec2(wave(p+vec2(.13,0.))-wave(p-vec2(.13,0.)),wave(p+vec2(0.,.13))-wave(p-vec2(0.,.13)))/.26;',
+   // Analytic derivative of the three vertex displacements.
+   ' vec2 g=.084*vec2(.397,.226)*cos(dot(p,vec2(.397,.226))-tm*2.07);',
+   ' g+=.11*vec2(-.091,.28)*cos(dot(p,vec2(-.091,.28))-tm*1.73);',
+   ' g+=.037*vec2(.86,-.479)*cos(dot(p,vec2(.86,-.479))-tm*3.06);',
    ' vec2 wind=vec2(tm*.54,-tm*.79);',
+   // World-locked 104 m spectral slope field, with a second swell travelling across it.
+   ' vec2 warp=p+vec2(4.2*sin(.029*p.y+.016*p.x)+2.1*sin(.035*p.x-.012*p.y),4.8*sin(.023*p.x+.013*p.y)+2.7*sin(.033*p.y-.026*p.x));',
+   ' vec2 uvSea=(warp+vec2(.354,-.354)*tm)/104.;',
+   ' vec2 spectrum=texture2D(gulfTex,uvSea).rg*2.-1.;',
+   ' vec2 crossSea=texture2D(gulfTex,uvSea.yx*2.41+wind*.014).gr*2.-1.;',
    ' vec2 ripple=texture2D(noiseTex,(p*vec2(1.55,2.967)+wind)/256.).xy-.5;',
-   ' vec2 chop=texture2D(noiseTex,(p.yx*vec2(4.1,7.2)-wind*1.84+ripple)/256.).yz-.5;',
-   ' vec2 detail=texture2D(noiseTex,(p*vec2(14.2,17.9)+wind*3.2+chop*2.)/256.).wz-.5;',
-   ' float ridges=sin(phase*4.-tm*4.)*exp(-abs(phase)*.36)*hot;',
-   ' vec2 slope=g*swell+(.173*ripple+.128*chop+.074*detail)*(.9+rough*.6)*(.38+.62*swell)+.05*ridges;',
-   ' vec2 brush=texture2D(noiseTex,(p*vec2(31.2,47.9)-wind*4.62+4.17*detail)/256.).rg-.5;',
-   ' slope+=.039*brush*(1.-smoothstep(9.,74.,dist));',
+   ' vec2 micro=mix(.114*ripple,.65*spectrum+.225*crossSea,ready);',
+   ' vec2 slope=(g*swell*(.45+.52*rough)+micro*(.72+.42*rough))*(.46+.54*swell);',
+   ' slope+=.026*sin(phase*3.-tm*3.2)*exp(-abs(phase)*.43)*hot;',
    ' vec3 n=normalize(vec3(-slope.x,1.,-slope.y));vec3 r=reflect(-v,n);',
-   ' float facing=clamp(dot(v,n),0.,1.),fr=.036+.87*pow(1.-facing,4.6);',
+   ' float facing=clamp(dot(v,n),0.,1.),fr=.02037+.91*pow(1.-facing,5.);',
    ' vec3 sky=.731*skyAt(vec3(r.x,abs(r.y),r.z));',
    ' vec4 clip=refPV*vec4(wp,1.);vec2 uv=clip.xy/max(.001,clip.w)*.5+.5;',
-   ' uv+=slope.yx*vec2(.148,.27)*(.45+.55*swell);',
+   ' uv+=slope.yx*vec2(.117,.226)*(.61+.39*swell);',
    ' float valid=useRef*smoothstep(0.,.09,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)))*step(.1,clip.w);',
-   ' vec3 reflected=texture2D(refImg,clamp(uv,0.,1.)).rgb;',
-   ' sky=mix(sky,reflected*vec3(.598,.69,.794),valid*.89);',
-   ' float turbulence=fb(.22*p+wind*.04);',
-   ' vec3 blue=mix(vec3(.001,.013,.044),vec3(.003,.146,.187),clamp(.22+.35*swell+.42*turbulence-1.41*slope.y+.39*wp.y,0.,1.));',
+   ' vec3 reflected=texture2D(refImg,clamp(uv,0.,1.),1.42+.69*rough+.82*(1.-swell)).rgb;',
+   ' sky=mix(sky,reflected*vec3(.629,.71,.784),valid*(.57-.095*rough));',
+   ' float turbulence=.63*N(.051*p+wind*.033)+.37*N(.21*p-wind*.12);',
+   ' vec3 blue=mix(vec3(.002,.035,.089),vec3(.004,.143,.213),clamp(.31+.23*swell+.28*turbulence-.88*slope.y+.19*wp.y,0.,1.));',
    ' float harbour=(1.-smoothstep(133.,410.,hull.x));',
-   ' blue=mix(blue,vec3(.009,.102,.09)*(.47+.74*turbulence-.64*slope.y),harbour*.73);',
-   ' blue+=vec3(.023,.163,.13)*smoothstep(-386.,-303.,p.y)*(1.-smoothstep(162.,256.,abs(p.x-1370.)));',
+   ' blue=mix(blue,vec3(.007,.111,.124)*(.72+.46*turbulence-.5*slope.y),harbour*.7);',
+   ' blue+=vec3(.009,.064,.065)*smoothstep(-386.,-303.,p.y)*(1.-smoothstep(162.,256.,abs(p.x-1370.)));',
    ' blue*=mix(vec3(1.),vec3(.489,.433,.576),gold);',
-   ' vec3 water=mix(blue,sky,fr*(.57+.126*gold+.23*smoothstep(6.,103.,dist)));',
+   ' vec3 water=mix(blue,sky,fr*(.47+.104*gold+.145*smoothstep(6.,103.,dist)));',
    ' float lee=exp(-max(0.,beam-2.62)*.743)*(1.-smoothstep(12.8,20.1,abs(aft-2.84)));',
    ' float contour=exp(-.22*max(0.,abs(p.y-61.6)-1.))*(1.-smoothstep(280.,362.,abs(p.x)));',
    ' float sandEdge=1.-smoothstep(.1,29.,abs(p.y+311.3));',
@@ -109,18 +135,25 @@ window.AquaFinSea=function(T,scene,renderer,boat,maps,low,geometry,look){
    ' water=mix(water,vec3(.061,.28,.25)*(.68+.32*turbulence),tide*.61*(1.-.57*gold));',
    ' water*=1.-.42*lee-.31*contour;',
    ' float sparkle=clamp(dot(n,normalize(sunVec+v)),0.,1.);',
-   ' water+=mix(vec3(1.,.95,.78),vec3(1.,.493,.16),gold)*(pow(sparkle,674.)*1.83+pow(sparkle,2450.)*4.7+.047*pow(sparkle,38.));',
-   ' vec2 q=vec2(beam*2.1,aft*.67-tm*3.49);float suds=fb(q+3.*ripple)+.22*detail.y;',
-   ' float line=exp(-abs(phase+1.6*(suds-.53))*.72);',
-   ' float churn=smoothstep(16.,20.,aft)*(1.-smoothstep(1.7,4.6+.094*wash,beam))*(1.-smoothstep(17.,70.,aft));',
+   // Broaden the sun glint where more than one wave fits in a pixel.
+   ' float footprint=clamp(length(fwidth(slope))*5.,0.,1.);',
+   ' float lobe=mix(520.,116.,footprint);',
+   ' water+=mix(vec3(1.,.95,.78),vec3(1.,.493,.16),gold)*(pow(sparkle,lobe)*(.0022*lobe)+.055*pow(sparkle,38.));',
+   // Composite the 40 x 80 m stern plume in the sea pass. No extra surface
+   // can intersect the water, and no transparent card can cover the cabins.
+   ' vec2 local=vec2(side,aft);',
+   ' vec2 trail=local+vec2(.19,.36)*ripple*smoothstep(-9.,22.,aft);',
+   ' vec2 washUv=(trail+vec2(20.,14.))/vec2(40.,80.);',
+   ' float mask=clamp((texture2D(washTex,washUv,.47).r-.013)/.87,0.,1.);',
+   ' vec2 spray=texture2D(sprayTex,local*vec2(.129,.076)-vec2(.04,.31)*tm).rg-.5;',
+   ' float suds=N(vec2(side*2.17,aft*.68-tm*3.51));',
+   ' float crest=exp(-abs(phase+1.28*(suds-.5))*.88);',
+   ' float jets=smoothstep(16.,20.,aft)*(1.-smoothstep(1.4,4.6+.094*wash,beam))*(1.-smoothstep(19.,64.,aft));',
    ' float edge=exp(-abs(beam-mix(3.1,3.86,smoothstep(4.,12.,aft)))*1.32)*(1.-smoothstep(10.,20.,abs(aft)));',
-   ' float foam=smoothstep(.38,1.,suds*(line*1.63+churn*1.68+edge*1.3)+ridges*.14)*hot;',
-   ' float streak=abs(beam-3.27-.133*wash+.61*(turbulence-.52));',
-   ' float feather=exp(-streak*1.29)*(1.-smoothstep(8.,62.,wash))*hot;',
-   ' float lace=.23*feather*smoothstep(.2,.82,suds)+.22*churn*hot*turbulence;',
-   ' float spume=smoothstep(.43,.88,suds+.371*brush.x+.259*detail.y);',
-   ' water+=vec3(.019,.139,.148)*(churn+feather)*(.41+.59*suds)*hot;',
-   ' water=mix(water,mix(vec3(.87,.98,1.12),vec3(.69,.687,.74),gold),clamp(foam*(.642+.394*spume)+lace,0.,.98));',
+   ' float plume=mix(smoothstep(.25,1.,(.5+suds*.7)*(crest+jets+edge))*hot,mask*flow,ready);',
+   ' float lace=clamp(.82+.24*suds+ready*(spray.x+spray.y)*1.46,.55,1.);',
+   ' water+=vec3(.019,.129,.149)*(jets+.53*crest+.54*edge)*(.43+.57*suds)*hot;',
+   ' water=mix(water,mix(vec3(.81,.943,.994),vec3(.61,.551,.544),gold),clamp((plume+.13*jets*hot)*lace,0.,.965));',
    ' water=mix(water,haze()*.68,1.-exp(-dist*.000245));gl_FragColor=vec4(water,1.);'
   ].join('\n')+output
  }));
@@ -136,10 +169,12 @@ window.AquaFinSea=function(T,scene,renderer,boat,maps,low,geometry,look){
   refcam.projectionMatrix.copy(camera.projectionMatrix);refcam.projectionMatrix.elements[0]*=.89;
   refcam.projectionMatrix.elements[5]*=.89;refcam.updateMatrixWorld();
   uniforms.refPV.value.multiplyMatrices(refcam.projectionMatrix,refcam.matrixWorldInverse);
-  const previous=renderer.getRenderTarget();
-  sea.visible=false;
+  // Project the stationary coastline only. A cached moving hull or spray
+  // would slide out from under the live boat on turns and camera cuts.
+  const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
+  sea.visible=boat.visible=false;renderer.shadowMap.needsUpdate=false;
   try{renderer.setRenderTarget(rt);renderer.render(scene,refcam)}
-  finally{renderer.setRenderTarget(previous);sea.visible=true}
+  finally{renderer.setRenderTarget(previous);sea.visible=boat.visible=true;renderer.shadowMap.needsUpdate=shadow}
  }
  const foam=new T.BufferGeometry(),sprayCount=low?200:480,sprayXYZ=new Float32Array(sprayCount*3),seeds=Array.from({length:sprayCount},()=>[rand(),rand(),rand(),rand()]);
  foam.setAttribute('position',new T.BufferAttribute(sprayXYZ,3));
@@ -247,6 +282,7 @@ window.AquaFinSea=function(T,scene,renderer,boat,maps,low,geometry,look){
   sky.position.copy(boat.position);
   sun.set(.72,.648-.557*light,-.54+.32*light).normalize();
   uniforms.tm.value=t;uniforms.gold.value=light;uniforms.rough.value=weather;
+  uniforms.ready.value=Math.min(1,Math.max(0,(t-loadedAt)*1.25));
   uniforms.hull.value.copy(boat.position);uniforms.fwd.value.set(-Math.sin(angle),-Math.cos(angle));uniforms.flow.value=motion;
   spray.visible=motion>.09;spray.material.opacity=.37*motion;
   for(let i=0;i<sprayCount;i++){

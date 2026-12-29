@@ -640,9 +640,9 @@ main{height:auto;min-height:0;grid-template-columns:100%}
   </aside>
 </dialog>
 
-<script src="voyage/coast.js"></script>
-<script src="voyage/sea.js"></script>
-<script src="voyage/tour.js?v=7124f32cac"></script>
+<script src="voyage/coast.js?v=de9d97339c"></script>
+<script src="voyage/sea.js?v=e45b2b5e52"></script>
+<script src="voyage/tour.js?v=8c9d96ed3a"></script>
 <dialog id="films" aria-labelledby="filmsTitle">
  <div class="filmHead">
   <h2 id="filmsTitle">Walkthroughs</h2><span>Isaac Sim · 1080p</span>
@@ -3084,7 +3084,7 @@ async function buildTwin(T){
   }catch(error){console.error(error);notify('Could not start the cruise. '+error.message)}
  };
  for(const b of [$('sailDubai'),$('sailFromDeck')]){b.disabled=false;b.onclick=boardDubai}
- if(location.hash==='#voyage')requestAnimationFrame(boardDubai);
+ if(location.hash==='#voyage'||(!location.hash&&new URLSearchParams(location.search).get('ride')==='1'))requestAnimationFrame(boardDubai);
  window.addEventListener('hashchange',()=>{if(location.hash==='#voyage')boardDubai()});
  animate(render);
  return {apply,fly,zoom,walk,nextShip,concierge,rideLift,toggleCurtains,controlBot,homeRoom,inspect:startInspection,endInspection,get inspection(){return lens},get flying(){return !!flight},suite:(snap=false)=>pathTo(5,snap,'suite'),cutaway:()=>pathTo(5,false,walk.cut?'return':'cut'),redraw:()=>{dirty=true},changeMode:on=>{modeChange(on);if(on)fly(3)},camera,scene,renderer,groups,cars,project};
