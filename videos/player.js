@@ -210,7 +210,7 @@
     "title": "Dubai yacht cruise",
     "length": "4:54",
     "src": "05-Dubai-Cruise.mp4",
-    "mb": 94,
+    "mb": 100,
     "local": true,
     "chapters": [
       [
@@ -294,6 +294,10 @@
   }
   function selectFilm(index,autoplay) {
     const film = films[index];
+    if(dialog.open && index===active && screen.hasAttribute('src')&&!screen.error){
+      if(autoplay)play();
+      return;
+    }
     if (!dialog.open) {
       previousHash = location.hash.startsWith('#film=') ? '' : location.hash;
       dialog.showModal();
@@ -302,7 +306,8 @@
     controls.forEach((button,i) => button.setAttribute('aria-pressed', String(index === i)));
     message.hidden = true;
     chapter.replaceChildren(...film.chapters.map(([start,label]) => new Option(time(start) + '  ' + label,start)));
-    download.href = (film.local ? 'videos/' : release) + film.src;
+    const url='videos/'+film.src+(film.key==='cruise'?'?v=sailing3':'');
+    download.href = film.local ? url : release + film.src;
     if (film.local) download.download = film.src;
     else download.removeAttribute('download');
     const label = film.local ? 'Download MP4' : 'Original MP4';
@@ -310,7 +315,7 @@
     download.setAttribute('aria-label','Download ' + film.title + ' MP4, ' + film.mb + ' MB');
     screen.setAttribute('aria-label',film.title + ' walkthrough');
     screen.poster = 'videos/' + film.key + '.jpg';
-    screen.src = 'videos/' + film.src;
+    screen.src = url;
     screen.load();
     if (autoplay) play();
     setFragment('#film=' + film.key);

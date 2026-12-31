@@ -836,16 +836,48 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
    for(const [s,ratio] of harmonics)s.frequency.setTargetAtTime((36+28*k+Math.sin(time*.91)*.71)*ratio,now,.28)
   }}
  }
- async function sound(){
-  try{
-   ambientAudio??=audioGraph();
-   if(!ambientAudio)throw Error();
-   if(ambientAudio.enabled)await ambientAudio.ctx.suspend();else await ambientAudio.ctx.resume();
-   ambientAudio.enabled=!ambientAudio.enabled;
-   toggle('svSound',ambientAudio.enabled);$('svSound').innerHTML=icon(ambientAudio.enabled?'sound':'muted');
-   $('svSound').title=ambientAudio.enabled?'Mute sound':'Turn on sea and engine sound'
-  }catch{note('Audio is unavailable in this browser.')}
+ let wantsSound=true;
+ function speaker(){
+  const on=!!ambientAudio?.enabled&&ambientAudio.ctx.state==='running';
+  toggle('svSound',on);$('svSound').innerHTML=icon(on?'sound':'muted');
+  $('svSound').title=on?'Mute sound':'Turn on sea and engine sound';
  }
+ function sound(enable,manual=false){
+  if(manual)wantsSound=enable;
+  if(!active)return;
+  if(!enable||document.hidden){
+   if(ambientAudio){
+    ambientAudio.enabled=false;
+    ambientAudio.ctx.suspend().catch(()=>{});
+   }
+   speaker();return;
+  }
+  try{
+   if(!ambientAudio){
+    ambientAudio=audioGraph();
+    if(!ambientAudio)throw Error();
+    ambientAudio.ctx.onstatechange=speaker;
+   }
+   const track=ambientAudio;
+   track.enabled=true;track.update();
+   track.ctx.resume().then(speaker).catch(()=>{
+    if(track!==ambientAudio)return;
+    track.enabled=false;speaker();
+    if(manual)note('Tap the speaker to enable sound.');
+   });
+   speaker();
+  }catch{if(manual)note('Audio is unavailable in this browser.')}
+ }
+ // A direct link can open before Chrome permits audio. Start on the first
+ // gesture aboard, preserving the visitor's mute choice for the whole session.
+ function unlock(e){
+  if(!active||!wantsSound||e.target.closest?.('#svSound,#svBack'))return;
+  if(ambientAudio?.ctx.state!=='running')sound(true);
+ }
+ for(const type of ['pointerdown','keydown','click'])dlg.addEventListener(type,unlock,true);
+ document.addEventListener('visibilitychange',()=>{
+  if(active&&ambientAudio)sound(wantsSound&&!document.hidden);
+ });
  const target=V(),tangent=V(),local=V(),upAxis=V(0,1,0),qCalm=new T.Quaternion();
  const neutralFog=new T.Color(0x98bacc),pinkFog=new T.Color(0xddc5bc),paleSun=new T.Color(0xfff2de),amberSun=new T.Color(0xffbd8d);
  const highSky=new T.Color(0xdcf1ff),roseSky=new T.Color(0xe0c9ca);
@@ -1061,7 +1093,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
  $('svSeat').onclick=()=>{seat();focusArea()};
  $('svWeather').onclick=()=>{weather=(weather+1)%3;lightButton();note(['Calm water','Rolling swell','Adventure · Stronger waves and dolphins'][weather]);focusArea()};
  $('svSun').onclick=()=>{rideLight=false;targetGold=targetGold>.5?0:1;toggle('svSun',!!targetGold);focusArea()};
- $('svSound').onclick=()=>{sound();focusArea()};
+ $('svSound').onclick=()=>{sound($('svSound').getAttribute('aria-pressed')!=='true',true);focusArea()};
  $('svFocus').onclick=()=>{finishMove();endRide();endGuide();faceShore(!shore);focusArea()};
  $('svPrev').onclick=()=>{jump(stopId-1);focusArea()};$('svNext').onclick=()=>{jump(stopId+1);focusArea()};
  locationMenu.onchange=()=>{const index=Number(locationMenu.value);finishMove();endRide();endGuide();cover(()=>place(index));focusArea()};
@@ -1198,7 +1230,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
   if(xrSession){xrSession.end().catch(()=>{});return}
   leaveDeck();finishMove();active=false;renderer.setAnimationLoop(null);
   clearTimeout(noteTimer);clearTimeout(dimTimer);underCover=false;$('seaShade').style.opacity='0';
-  if(ambientAudio){ambientAudio.ctx.close().catch(()=>{});ambientAudio=null;toggle('svSound',false);$('svSound').innerHTML=icon('muted');$('svSound').title='Turn on sea and engine sound'}
+  if(ambientAudio){ambientAudio.ctx.onstatechange=null;ambientAudio.ctx.close().catch(()=>{});ambientAudio=null;toggle('svSound',false);$('svSound').innerHTML=icon('muted');$('svSound').title='Turn on sea and engine sound'}
   endRide();endGuide();stopWalking();docs.hidden=true;clean(false);
   if(!saved.fullscreen&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
   if(dlg.open)dlg.close();
@@ -1222,6 +1254,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
   saved={host:canvas.parentElement,next:canvas.nextSibling,focus:document.activeElement,ratio:renderer.getPixelRatio(),size:renderer.getSize(new T.Vector2()),tone:renderer.toneMapping,ev:renderer.toneMappingExposure,xr:renderer.xr.enabled,fullscreen:document.fullscreenElement};
   try{
    active=true;dlg.showModal();$('seaScene').append(canvas);focusArea();
+   if(wantsSound&&navigator.userActivation?.isActive)sound(true);
    originHash=location.hash==='#voyage'?'':location.hash;
    if(location.protocol!=='file:')history.replaceState(history.state,'',location.pathname+location.search+'#voyage');
    renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.955;
@@ -1234,5 +1267,14 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
    renderer.setAnimationLoop(paint)
   }catch(e){close();throw e}
  }
- return {open,close};
+ function warm(){
+  if(!renderer.compileAsync||!renderer.extensions.has('KHR_parallel_shader_compile'))return;
+  const tone=renderer.toneMapping;
+  try{
+   renderer.toneMapping=T.ACESFilmicToneMapping;
+   renderer.compileAsync(scene,cam).catch(()=>{});
+  }catch{/* The first draw compiles any remaining variants. */}
+  finally{renderer.toneMapping=tone}
+ }
+ return {open,close,warm};
 };

@@ -50,7 +50,8 @@ function timing(boat,big=false){
   const prev=pose;
   $('goInside').onclick();
   closeArray(prev.eye,pose.eye);closeArray(prev.focus,pose.focus);
-  trip.tick(approach+passage*.21);
+  // Manual entry follows the same exact path in under three seconds.
+  trip.tick((approach+passage*.21)/3.6);
   assert.ok(pose.doors>0&&pose.doors<1);
   $('pauseVilla').onclick();const paused=pose;
   trip.tick(50);closeArray(paused.eye,pose.eye);near(paused.doors,pose.doors);
@@ -96,6 +97,8 @@ async function test(){
   const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
   const script=marker=>html.split(marker)[1].split('</script>')[0];
   const D=JSON.parse(script('id="resort">'));
+  require('../investment/unpack.js');require('../investment/resort-pack.js');
+  D.models=await AquaFinUnpack(AquaFinPack);
   const source=script('<script id="three" type="text/plain">');
   const T=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   timing(false);timing(true);timing(true,true);

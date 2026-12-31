@@ -108,6 +108,8 @@ async function test(){
   const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
   const script=marker=>html.split(marker)[1].split('</script>')[0];
   const D=JSON.parse(script('id="resort">'));
+  require('../investment/unpack.js');require('../investment/resort-pack.js');
+  D.models=await AquaFinUnpack(AquaFinPack);
   const source=script('<script id="three" type="text/plain">');
   const T=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   const villas=AquaFinEconomics.inventory(D.entries).filter(u=>!u.berth);

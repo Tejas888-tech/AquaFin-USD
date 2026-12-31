@@ -104,7 +104,7 @@ function shot(u,time,aspect,offset=0,zoom=1,tilt=0){
 function route($,unit,reduced,render,enter){
  const nav=$('villaOrbit'),pause=$('pauseVilla'),ring=$('villaDegrees'),go=$('goInside');
  const boat=!!unit.berth,finish=seconds+approach+passage;
- let time=0,offset=0,zoom=1,tilt=0,paused=reduced,last=-1,closed=false;
+ let step=1,time=0,offset=0,zoom=1,tilt=0,paused=reduced,last=-1,closed=false;
  nav.setAttribute('aria-label',boat?'Yacht exterior tour':'Villa exterior tour');
  $('replayVilla').title=boat?'Replay from the stern':'Replay from the pool side';
  $('villaStyle').textContent=boat?unit.label:spec(unit.id).name;
@@ -129,14 +129,14 @@ function route($,unit,reduced,render,enter){
   if(go.disabled!==busy)go.disabled=busy;
  }
  function arrive(){if(closed)return;time=finish;draw();paused=true;enter()}
- function restart(){time=offset=tilt=0;zoom=1;paused=false;state();draw()}
+ function restart(){step=1;time=offset=tilt=0;zoom=1;paused=false;state();draw()}
  pause.onclick=()=>{paused=!paused;state();draw()};
  $('replayVilla').onclick=restart;
  go.onclick=()=>{
   if(reduced){arrive();return}
   // Preserve the exact current view, even after dragging, instead of
   // jumping to the first frame of a fixed descent.
-  if(time<seconds){offset+=circle*(arcAt(time/seconds)-1);time=seconds}
+  if(time<seconds){offset+=circle*(arcAt(time/seconds)-1);time=seconds;step=3.6}
   paused=false;state();draw();
  };
  nav.hidden=false;state();draw();
@@ -144,7 +144,7 @@ function route($,unit,reduced,render,enter){
   draw,
   tick(dt){
    if(paused||closed){if(!closed&&boat&&unit.moving)draw();return}
-   time+=dt;if(time>=finish)arrive();else draw();
+   time+=dt*step;if(time>=finish)arrive();else draw();
   },
   adjust(dx,dy,factor=1){
    if(time>=seconds)return;
