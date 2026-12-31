@@ -1,0 +1,79 @@
+/* A live section through one furnished floor or one moving deck. */
+#viewport.inPlan :is(#roomTools,#highlights,#roomUI,#boatNav,#zoom,#walkKeys,#smartRoom,#markers,#foot,#labels,#pierNav,#enterLobby,#enterVilla,#enterYacht,#notice){display:none}
+#viewport.inPlan #view{cursor:default}
+:is(#cutPlan,#seaPlan){position:absolute;inset:0;z-index:4;pointer-events:none}
+:is(#cutPlan,#seaPlan) button{pointer-events:auto;cursor:pointer;min-width:0;height:auto}
+.cutHeader,.cutKey{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2*var(--edge));display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.cutHeader{top:calc(var(--edge) + 54px)}
+.cutLevels,.cutKey{color:#fff;background:#102e3df5;border:1px solid #e1fffa38;box-shadow:0 4px 16px #03283526;border-radius:12px;padding:4px}
+.cutLevels{display:flex;align-items:center;justify-content:center;gap:2px;max-width:100%;flex-wrap:wrap}
+.cutLevels small{color:#f3cf94;font-weight:600;border-left:1px solid #ffffff42;font-size:11px;padding:3px 4px 3px 10px;margin-left:5px}
+:is(#cutPlan,#seaPlan) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:12px;line-height:1.2;padding:9px 10px;color:inherit;border-radius:8px;font-weight:600}
+:is(#cutPlan,#seaPlan) .cutBack{height:41px;background:#fff;box-shadow:0 3px 14px #0018232e;color:#0d3542;border-radius:11px}
+:is(#cutPlan,#seaPlan) button:is(:focus-visible,:hover),.cutKey .hot{background:#ffffff22}
+:is(#cutPlan,#seaPlan) .cutLevels button[aria-pressed=true],:is(#cutPlan,#seaPlan) .cutBack:hover{color:#083332;background:#98e8d1}
+.cutTitle{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+.cutKey{bottom:var(--edge);gap:2px}
+:is(#cutPlan,#seaPlan) .cutKey button{padding:7px 9px}
+.cutKey b,:is(#cutPlan,#seaPlan) .cutPins button{font-variant-numeric:tabular-nums;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:700}
+.cutKey b{width:19px;height:19px;color:#09362f;background:#95e6d1}
+:is(#cutPlan,#seaPlan) .cutPins button{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;padding:0;background:#10423e;color:#fff;border:2px solid #c2ffeb;box-shadow:0 2px 8px #0a222d55,0 0 0 4px #15433845}
+:is(#cutPlan,#seaPlan) .cutPins button:is(.hot,:hover,:focus-visible){background:#ffdda2;color:#0f302e;border-color:white;z-index:2}
+.cutPins button::before{content:'';position:absolute;inset:-4px;border-radius:50%}
+#boatNav #boatPlan{color:#fbda9e}
+#viewport #boatNav:not([hidden]){max-width:calc(100% - var(--edge)*2);gap:2px}
+@container(max-width:960px){
+ #viewport #boatNav:not([hidden]) #shipName,#viewport.touring #boatNav #shipName.preview,#viewport #boatNav:not([hidden]) #shipName.signature{display:none}
+ #viewport #boatNav:not([hidden]) button{padding-inline:5px;font-size:11px}
+}
+@container(max-width:710px){
+ .cutHeader{top:calc(var(--edge) + 48px)}
+ .cutLevels small{font-size:10px;padding-left:6px;margin-left:2px}
+ :is(#cutPlan,#seaPlan) button{font-size:11px;padding:8px 6px}
+ :is(#cutPlan,#seaPlan) .cutBack{height:36px}
+ :is(#cutPlan,#seaPlan) .cutKey button{padding:6px 7px}
+ :is(#cutPlan,#seaPlan) .cutPins button{padding:0;width:23px;height:23px}
+ #viewport #boatNav:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr) 1.3fr 1.15fr .86fr;gap:2px;justify-content:stretch}
+ #viewport #boatNav:not([hidden]) button{padding:7px 2px}
+ #viewport #boatNav:not([hidden]) #nextShip{grid-column:auto}
+ #viewport #boatNav:not([hidden]) #sailFromDeck span{display:none}
+ #viewport #boatNav:not([hidden]) #sailFromDeck{display:inline-flex;height:auto}
+}
+@container(max-width:580px){
+ .cutHeader{gap:4px}
+ :is(#cutPlan,#seaPlan):not(.hull) .cutLevels{display:grid;grid-template-columns:1fr auto 1fr;flex:1 1 236px}
+ :is(#cutPlan,#seaPlan):not(.hull) .cutLevels button:nth-child(2){grid-column:2/4}
+ :is(#cutPlan,#seaPlan):not(.hull) .cutLevels button:first-child{grid-column:1/2}
+ .cutLevels small{grid-column:1/-1;border:0;margin:0;padding:0;color:#f8d49b;font-size:9px;line-height:1.1;text-align:center}
+ :is(#cutPlan,#seaPlan):not(.hull) .cutLevels button:last-child{grid-column:2/4}
+ :is(#cutPlan,#seaPlan) button{font-size:10.5px;padding:6px 5px;gap:4px}
+ :is(#cutPlan,#seaPlan) .cutBack{padding:8px}
+ .cutKey{gap:1px}
+ :is(#cutPlan,#seaPlan) .cutKey button{font-size:10.5px;padding:5px}
+ .cutKey b{width:16px;height:16px;font-size:10px}
+ :is(#cutPlan,#seaPlan) .cutPins button{width:21px;height:21px;font-size:10px}
+ #viewport #boatNav:not([hidden]) button,#viewport #boatNav:not([hidden]) #sailFromDeck{font-size:10.5px;padding:7px 1px}
+ #viewport #boatNav:not([hidden]) #nextShip{font-size:0}
+ #viewport #boatNav:not([hidden]) #nextShip:after{content:'Next →';font-size:10px}
+}
+@container(max-width:380px){
+ :is(#cutPlan,#seaPlan):not(.hull) .cutLevels{flex:1 1 180px}
+ :is(#cutPlan,#seaPlan) button{font-size:10px;padding:6px 3px}
+ #viewport #boatNav:not([hidden]) button{font-size:9.5px}
+ :is(#cutPlan,#seaPlan) .cutKey{display:grid;grid-template-columns:repeat(2,auto)}
+}
+
+/* Use a separate panel and camera in the sailing scene, leaving the
+   dashboard's selected unit and floor in place when the cruise closes. */
+#voyage.inPlan :is(.sv-top,.sv-lower,#svInfo,#svPad,#seaDrag){display:none}
+#voyage #seaPlan{--edge:max(14px,var(--sp));container-type:inline-size;pointer-events:auto}
+#seaPlan .cutHeader{top:var(--edge)}
+#seaPlan .cutLevels button,#seaPlan .cutKey button{color:#fff}
+#seaPlan .cutKey button{flex-shrink:1}
+#seaPlan .cutBack{background:#fff;color:#0d3542}
+#voyage #svTools #svCut{color:#ffdda2;gap:5px}
+@media(max-width:1100px){
+ #voyage #svCut span{display:none}
+ #voyage #svDeck{width:clamp(123px,calc(100vw - 250px),170px)}
+}
+@media(max-width:365px){#voyage #svDeck{width:clamp(108px,calc(100vw - 223px),140px)}}

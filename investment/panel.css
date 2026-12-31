@@ -1,0 +1,214 @@
+/* Scoped additions use AquaFin's existing ink, mint and champagne palette. */
+#unitTools{position:absolute;z-index:3;top:calc(var(--edge) + 55px);left:var(--edge);display:flex;align-items:center;padding:4px;font-size:12px;gap:3px;border-radius:10px}
+#unitTools label,#compareOpen{display:flex;align-items:center;position:relative;font-weight:600;gap:7px;min-height:30px;padding:0 9px;border-radius:7px}
+#unitTools svg,#unitCard .i,#investDialog button svg{height:16px;width:16px}
+#unitTools label>svg:first-child{color:var(--emerald)}
+#unitTools label>svg:last-of-type{width:13px}
+#unitPicker{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#unitTools label:focus-within{outline:2px solid #1b95cf}
+#unitTools label:hover,#compareOpen:hover{background:#d7f2e8}
+#compareOpen{background:var(--mint);color:var(--emerald)}
+#pickCount{display:grid;place-items:center;background:#11684f;color:white;font-weight:600;font-size:11px;width:18px;height:18px;border-radius:50%}
+#viewport:is(.inside,.checking) #unitTools,#viewport:has(#boatNav:not([hidden])) #unitTools,
+#viewport:has(.camRow #camOptions:not([hidden])) #unitTools,#viewport:has(#buggy.open) #unitTools,
+#viewport.hasUnit :is(#foot,#markers){display:none}
+#unitCard{position:absolute;z-index:3;left:var(--edge);bottom:var(--edge);width:min(392px,calc(100% - 2 * var(--edge)));max-height:calc(100% - 138px);overflow:auto;overscroll-behavior:contain;padding:16px 18px;background:linear-gradient(120deg,#0d2638f7,#0a3943f5);border:1px solid #ffdb9770;border-radius:16px;backdrop-filter:blur(14px);color:white;box-shadow:0 10px 35px #092b464d;font-variant-numeric:tabular-nums}
+#unitCard .close{right:8px;top:7px;color:white}
+#unitCard .close:hover{background:#ffffff1c}
+.af-eyebrow{font-size:10px;font-weight:700;letter-spacing:1.35px;color:#f9d691;text-transform:uppercase}
+.af-title-row,.af-note,.af-card-actions,.af-climate-head,#weatherReadout,#defence,.af-actions{display:flex;align-items:center;gap:8px}
+.af-title-row{margin-top:6px;flex-wrap:wrap}
+.af-title-row h3{font-size:20px;font-weight:650;letter-spacing:-.4px}
+.af-title-row span,.af-figures span,.af-note{font-size:11.5px;color:#c0d9dc}
+.af-figures{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;padding:12px 0;margin:10px 0;border-block:1px solid #daeeee29}
+.af-figures>*{display:grid;gap:3px}
+.af-figures b{font-size:14px;font-weight:600}
+.af-figures strong{font-size:19px;letter-spacing:-.35px;color:#fff0ce}
+.af-figures>div:nth-child(2) strong{color:#97f1d2}
+.af-note{justify-content:space-between;flex-wrap:wrap;gap:5px}
+#visaCheck{font-size:11px;font-weight:550;background:#ffeecc15;color:#ffe4aa;border-radius:6px;padding:5px 7px}
+#visaCheck:hover{text-decoration:underline}
+.af-card-actions{margin-top:12px;gap:6px}
+.af-card-actions button{min-height:34px;padding:0 9px;gap:4px;font-size:12px;border-radius:8px;background:#ffffff16;flex:auto}
+.af-card-actions button:hover,#pickUnit[aria-pressed=true]{background:#ffffff2c}
+#unitEnquire{background:#a5efd7;color:#073d36}
+#unitEnquire:hover{background:#cbfdea}
+#climatePanel{border-top:1px solid #e6eeee;padding-top:10px;padding-bottom:2px}
+.af-climate-head,#weatherReadout{justify-content:space-between}
+#climateTitle{font-size:clamp(13px,1vw,16px);font-weight:600}
+#riskScore{color:#086347;background:#e3f4ee;padding:4px 8px;font-size:11.5px;gap:5px;border-radius:7px}
+#riskScore:is(:hover,:focus-visible){box-shadow:inset 0 0 0 1px currentColor}
+#riskScore svg{width:14px;height:14px}
+#riskScore[data-level="Moderate"]{color:#815819;background:#fff1cd}
+#riskScore[data-level="High"]{color:#9c382c;background:#ffede6}
+#climateSwitch{display:grid;grid-template-columns:1fr 1.16fr 1.18fr;gap:3px;margin:6px 0 3px;background:#eef3f3;border-radius:9px;padding:3px}
+#climateSwitch button{align-items:center;border-radius:7px;min-height:29px;font-size:clamp(11px,.87vw,13px);font-weight:550;color:#465d67;gap:5px}
+#climateSwitch button:hover{background:#fff}
+#climateSwitch .i{width:15px;height:15px}
+#climateSwitch button[aria-pressed=true]{color:white;background:#10694f;box-shadow:0 1px 3px #072a3326}
+#climateSwitch [data-case="1"][aria-pressed=true]{background:#985214}
+#climateSwitch [data-case="2"][aria-pressed=true]{background:#12465b}
+#weatherReadout{font-size:clamp(11px,.85vw,13px);color:#405d68;min-height:24px;line-height:1.35;font-variant-numeric:tabular-nums}
+#defence{font-weight:600;color:var(--emerald);cursor:pointer}
+#defence input{width:33px;height:18px}
+#defence input:after{width:12px;height:12px}
+#defence input:checked:after{transform:translateX(15px)}
+#afOccupancy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-top:5px}
+#afOccupancy label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 6px;font-size:clamp(12px,.9vw,14px);font-weight:550;cursor:pointer}
+#afOccupancy output{color:var(--emerald);font-weight:650;font-variant-numeric:tabular-nums}
+#afOccupancy input{width:100%;grid-column:span 2;height:20px}
+#investDialog{width:710px;max-width:94vw;overscroll-behavior:contain}
+#investDialog[data-view="compare"]{width:800px}
+#investDialog .af-eyebrow{color:#0f705a;margin:0 0 7px}
+#investDialog h2{letter-spacing:-.45px;margin-bottom:9px}
+#investDialog h3{font-weight:650}
+#investDialog p{font-size:13px}
+#investDialog small{font-size:12px;line-height:1.55}
+#investDialog a{color:var(--emerald);font-weight:600}
+.af-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.af-slots label{font-size:12px;font-weight:600}
+.af-slots select,#offerText{display:block;width:100%;border:1px solid #b9cfca;padding:9px;border-radius:8px;background:#f4f9f8;font-size:13px;font-weight:500;margin-top:4px;cursor:pointer}
+#offerText{margin-top:15px;font-family:inherit;cursor:text;line-height:1.5;resize:vertical}
+.af-scroll{overflow-x:auto}
+#investDialog .af-grid{width:100%;font-variant-numeric:tabular-nums}
+.af-grid th,.af-grid td{padding:9px 10px;font-size:13px;border-bottom:1px solid #e6eeec;text-align:right;font-weight:550;white-space:nowrap}
+.af-grid th{font-weight:500;color:#526874;text-align:left;background:white;position:sticky;left:0}
+.af-grid tr:first-child>*{background:#eaf6f1;color:#0a604a;font-weight:650}
+.af-grid strong,.af-unit-link{color:var(--emerald)}
+.af-unit-link{gap:2px}
+.af-unit-link:hover{text-decoration:underline}
+.af-actions{margin:16px 0 12px;flex-wrap:wrap}
+.af-primary,.af-secondary,#investDialog .af-secondary{display:inline-flex;align-items:center;text-decoration:none;padding:11px 15px;font-size:13px;border-radius:9px}
+.af-primary{color:white;background:var(--emerald)}
+.af-primary:hover{background:#084e40}
+.af-secondary,#investDialog .af-secondary{background:#e9f2f0;color:var(--ink)}
+.af-secondary:hover,#investDialog .af-secondary:hover{background:#d7e9e4}
+.af-empty{padding:21px 0}
+#investDialog .af-summary{padding:10px 12px;border-left:3px solid #178267;border-radius:4px 9px 9px 4px;line-height:1.6;color:#174740;background:#f3f9f6;margin:13px 0 0}
+@media(min-width:961px){
+ main{min-height:0}
+ #viewport{min-height:0}
+ #inspector{grid-template-rows:minmax(280px,1fr) auto auto;min-height:0;overflow-y:auto}
+}
+@media(min-width:961px) and (max-height:940px){
+ #controls{padding-top:12px;padding-bottom:6px}
+ #controls .toggle{height:34px}
+ #villaLine{margin-top:7px}.slider{margin-top:0;margin-bottom:4px}
+ #climatePanel{padding-top:7px}
+ #climateSwitch{margin:4px 0 1px}
+ #afOccupancy{padding-top:3px}
+ .stat{padding-block:10px}
+ #metrics{padding-bottom:12px}
+}
+@media(min-width:961px) and (max-height:840px){
+ #controls .toggle{height:31px}
+ #controls{padding:9px var(--pad) 5px}
+ #climatePanel{padding-top:4px}
+ #climateSwitch button{min-height:26px}
+ #villaLine{margin-top:4px}.slider{margin-bottom:0}
+ #afOccupancy{padding-top:1px}
+ #afOccupancy input{height:17px}
+ .stat{padding-block:7px}
+ #metrics{padding-bottom:8px;gap:7px}
+}
+@media(min-width:961px) and (max-height:780px){
+ #inspector{grid-template-rows:minmax(251px,1fr) auto auto}
+ #mapCard>.heading{padding-top:8px}
+ #graph{--size:32px;--font:11px}
+ #controls{padding-block:7px 4px}
+ #controls .toggle{height:28px}
+ #villaLine{margin-top:2px}
+ .slider input{height:18px}
+ #climateSwitch{margin-block:2px 0}
+ #climateSwitch button{min-height:24px}
+ #weatherReadout{min-height:21px}
+ .stat{padding-block:6px;gap:3px}
+ .stat strong{font-size:19px}
+ #unitCard{padding:13px 15px}
+ .af-figures{margin:7px 0;padding:8px 0;gap:6px}
+ .af-card-actions{margin-top:9px}
+}
+@media(max-width:1100px) and (min-width:961px),(max-width:465px){
+ #climateSwitch button svg{display:none}
+ #climateSwitch button{gap:3px}
+}
+@media(max-width:710px){
+ #unitTools{top:calc(var(--edge) + 93px)}
+ #unitTools label,#compareOpen{padding:0 7px;gap:4px;font-size:11.5px}
+ #unitTools svg{width:14px}
+ #unitCard{max-height:calc(100% - 156px);padding:12px 14px}
+ #investDialog{padding:21px 15px}
+ #investDialog h2{font-size:19px}
+ .af-slots{gap:6px}
+ .af-slots select{padding:7px 3px;font-size:12px}
+ .af-grid th,.af-grid td{padding:8px 6px;font-size:12px}
+}
+@media(max-width:410px){
+ #climateTitle{font-size:12px}
+ #riskScore{font-size:11px;padding:4px}
+ #afOccupancy{gap:15px}
+ #compareOpen svg,#unitTools label>svg:first-child{display:none}
+ #unitCard .af-figures span{font-size:10.5px}
+ .af-title-row h3{font-size:17px}
+ .af-card-actions button{padding:0 5px;font-size:11px}
+ #climateSwitch button{font-size:10.5px}
+}
+@media(max-height:620px){
+ #unitCard{padding:10px 12px;max-height:48%}
+ .af-figures{margin:6px 0;padding:6px 0;gap:5px}
+ .af-card-actions{margin-top:7px}
+}
+
+/* Inside a unit the original selector replaces the exterior shortcuts.
+   The camera menu and aerial exit stay accessible at every width. */
+#viewport.touring #walkBar :is(#enterLobby,#enterVilla,#enterYacht){display:none}
+#viewport.touring #walkBar #unitTools{position:static;display:flex;align-self:center;height:45px;gap:6px;white-space:nowrap}
+#walkBar #unitTools #tourCard{height:33px;justify-content:center;background:var(--mint);color:var(--emerald);padding:0 10px;font-size:12px;border:0;box-shadow:none;border-radius:7px}
+#walkBar #unitTools #tourCard:hover{background:#bdf1df}
+#pierNav{position:absolute;top:calc(var(--edge) + 56px);left:var(--edge);z-index:3;display:flex;align-items:center;gap:4px;padding:5px;border-radius:11px;box-shadow:0 4px 18px #032e3e29;background:#0e3040f5;color:white;max-width:calc(100% - var(--edge)*2)}
+#pierNav span{color:#f8d293;font-size:12px;font-weight:650;padding:4px 9px}
+#pierNav button{font-size:12px;padding:8px 9px;border-radius:7px}
+#pierNav button:hover{background:#ffffff28}
+#pierNav #boardFromPier{background:#95e5ce;color:#082d2f}
+#boatNav #pierAccess{color:#f8d293}
+#viewport:has(#pierNav:not([hidden])) #walkKeys{bottom:0}
+#viewport.touring:has(#boatNav:not([hidden])) #walkKeys{bottom:0}
+#viewport.touring #boatNav button{padding:8px 7px}
+#viewport.touring #boatNav #shipName{padding-inline:7px}
+#viewport.touring #boatNav #shipName.preview{display:block;font-size:11px}
+#viewport.touring #walkBar #unitTools label svg{color:var(--emerald)}
+@container(max-width:520px){#viewport.touring:has(#boatNav:not([hidden])) #zoom{top:calc(var(--edge) + 130px)}}
+#viewport.touring #camOptions{z-index:8}
+#viewport.touring #walkBar{position:static;gap:6px;margin:0 auto 0 8px}
+@container(max-width:690px){
+ #viewport.touring #boatNav #shipName{display:none}
+ #viewport.touring #boatNav button{font-size:11px;padding:7px 5px}
+ #viewport.touring #walkBar #unitTools label{padding-inline:5px;gap:4px}
+ #viewport.touring #walkBar #unitTools #tourCard{padding-inline:7px}
+}
+@container(max-width:540px){
+ #viewport.touring #camera{font-size:0;gap:0;min-width:0;width:38px;justify-content:center;padding:0;height:39px}
+ #viewport.touring #camera span,#viewport.touring #camera svg:last-child{display:none}
+ #viewport.touring #walkBar #unitTools{height:39px;gap:2px}
+ #viewport.touring #walkBar #unitTools label>svg:first-child{display:none}
+ #viewport.touring #walkBar{gap:4px;margin-left:5px}
+ #viewport.touring #exitRoom{height:39px;font-size:11px}
+ #viewport.touring #boatNav,#viewport.touring #pierNav{top:calc(var(--edge) + 47px)}
+ #viewport.touring #pierNav span{font-size:11px;padding:3px 4px}
+ #viewport.touring #pierNav button{font-size:11px;padding:7px 5px}
+}
+@container(max-width:355px){
+ #viewport.touring #walkBar #unitTools label{font-size:10.5px;padding-inline:2px;gap:2px}
+ #viewport.touring #walkBar #unitTools #tourCard{font-size:10.5px;padding-inline:4px}
+ #viewport.touring #pierNav span{display:none}
+}
+@container(max-width:525px){
+ #unitTools{top:calc(var(--edge) + 94px)}
+ #unitCard{padding:10px 12px;max-height:47%}
+ .af-title-row{margin-top:3px;gap:5px}
+ .af-title-row h3{font-size:17px}
+ .af-figures{margin:6px 0;padding:6px 0;gap:5px}
+ .af-figures>*{gap:2px}
+ .af-figures strong{font-size:16px}
+ .af-card-actions{margin-top:7px}
+}

@@ -204,13 +204,67 @@
         "Back to the hotel"
       ]
     ]
+  },
+  {
+    "key": "cruise",
+    "title": "Dubai yacht cruise",
+    "length": "4:54",
+    "src": "05-Dubai-Cruise.mp4",
+    "mb": 94,
+    "local": true,
+    "chapters": [
+      [
+        0,
+        "Dubai Marina"
+      ],
+      [
+        19.267,
+        "Bluewaters"
+      ],
+      [
+        49.4,
+        "Palm Jumeirah"
+      ],
+      [
+        81.933,
+        "Atlantis"
+      ],
+      [
+        108.6,
+        "The open Gulf"
+      ],
+      [
+        136.467,
+        "Burj Al Arab"
+      ],
+      [
+        168.533,
+        "Jumeirah Beach"
+      ],
+      [
+        195.933,
+        "Downtown Dubai"
+      ],
+      [
+        224.8,
+        "Museum of the Future"
+      ],
+      [
+        240.067,
+        "Dubai Frame"
+      ],
+      [
+        262.467,
+        "Dubai Creek"
+      ]
+    ]
   }
 ];
   const byId = id => document.getElementById(id);
   const dialog = byId('films'), openButton = byId('openFilms');
   const screen = byId('filmScreen'), list = byId('filmList');
   const chapter = byId('filmChapter'), download = byId('filmOriginal');
-  const message = byId('filmError'), time = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
+  const message = byId('filmError'), time = s => Math.floor(Math.round(s)/60) + ':' + String(Math.round(s)%60).padStart(2,'0');
   const release = 'https://github.com/Tejas888-tech/AquaFin-USD/releases/download/walkthroughs-v1/';
   let active = 0, previousHash = '';
   const controls = films.map((film,index) => {
@@ -248,9 +302,12 @@
     controls.forEach((button,i) => button.setAttribute('aria-pressed', String(index === i)));
     message.hidden = true;
     chapter.replaceChildren(...film.chapters.map(([start,label]) => new Option(time(start) + '  ' + label,start)));
-    download.href = release + film.src;
-    byId('filmDownloadLabel').textContent = 'Original MP4 · ' + film.mb + ' MB';
-    download.setAttribute('aria-label','Download ' + film.title + ' original MP4, ' + film.mb + ' MB');
+    download.href = (film.local ? 'videos/' : release) + film.src;
+    if (film.local) download.download = film.src;
+    else download.removeAttribute('download');
+    const label = film.local ? 'Download MP4' : 'Original MP4';
+    byId('filmDownloadLabel').textContent = label + ' · ' + film.mb + ' MB';
+    download.setAttribute('aria-label','Download ' + film.title + ' MP4, ' + film.mb + ' MB');
     screen.setAttribute('aria-label',film.title + ' walkthrough');
     screen.poster = 'videos/' + film.key + '.jpg';
     screen.src = 'videos/' + film.src;

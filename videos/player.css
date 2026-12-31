@@ -37,7 +37,7 @@ body:has(#films[open]){overflow:hidden}
 #filmError{padding:8px 18px;color:#984322}
 @media(max-width:870px){
  #films .filmBody{display:block}
- #filmList{grid-template-columns:repeat(4,minmax(0,1fr));padding:0 10px 12px}
+ #filmList{grid-template-columns:repeat(5,minmax(0,1fr));padding:0 10px 12px}
  #filmList button{display:block;padding:6px;height:100%}
  #filmList img{width:100%;display:block;margin-bottom:7px}
  #filmList small{margin-top:2px}
@@ -55,6 +55,8 @@ body:has(#films[open]){overflow:hidden}
  #filmList small{font-size:11px}
  #filmList button{display:flex;gap:6px}
  #filmList img{width:36%;margin:0}
+ #filmList li:last-child:nth-child(odd){grid-column:1/-1}
+ #filmList li:last-child:nth-child(odd) img{width:18%}
  #filmOriginal{font-size:12px}
 }
 @media(max-width:365px){#films .filmHead span{display:none}#filmList img{width:28%}}

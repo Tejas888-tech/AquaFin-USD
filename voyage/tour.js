@@ -464,6 +464,41 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
  let guided=false,shot=0,elapsed=0,keys=new Set(),drag=null,pad=null,joyX=0,joyY=0,last=0,active=false,frame=0;
  let saved,originHash,xrSession=null,xrOffset=null,controllerWalk=0,controllerSide=0,vrYaw=0;
  let dimTimer,underCover=false,zoom=28,sway=0,firstPaint=true,ambientAudio=null;
+ // The yacht meshes and this camera share the local Z-up USD frame.
+ // A separate camera keeps the current seat, ride and orbit intact on close.
+ const sectionCam=new T.PerspectiveCamera(45,1,.04,6100);
+ const deckPanel=$('seaPlan');
+ const deckUI=AquaFinPlans.controls(deckPanel,showDeck,leaveDeck);
+ let deckPlan=null;
+ const placeByDeck={lower:[5,6,7],main:[0,4,3,2,1,12],bridge:[9,8,14,15]};
+ const back=deckPanel.querySelector('.cutBack');
+ back.lastChild.textContent='Close plan';back.title='Return to the cruise (Esc)';
+ function frameDeck(){
+  if(!deckPlan)return;
+  const w=dlg.clientWidth,h=dlg.clientHeight;
+  if(!w||!h)return;
+  sectionCam.aspect=w/h;
+  const anchor=V(0,0,room.levels[deckPlan.mode-11]);
+  AquaFinPlans.view(sectionCam,deckPlan,anchor,0,w,h,deckUI.arrange(w,h));
+ }
+ function showDeck(key){
+  if(xrSession)return;
+  if(!deckPlan){
+   finishMove();stopWalking();hideHelp();
+   model.add(sectionCam);dlg.classList.add('inPlan');
+  }
+  deckPlan=AquaFinPlans.layout(key||['main','lower','bridge'][state.deck]||'main',true);
+  deckUI.show(deckPlan);frameDeck();
+  deckPanel.querySelector('button[aria-pressed=true]').focus({preventScroll:true});
+ }
+ function leaveDeck(pin){
+  if(!deckPlan)return;
+  const slot=pin?placeByDeck[deckPlan.key][deckPlan.pins.indexOf(pin)]:null;
+  deckPlan=null;deckUI.close();model.remove(sectionCam);dlg.classList.remove('inPlan');
+  if(slot!==null){endRide();endGuide();place(slot)}
+  firstPaint=true;focusArea();
+ }
+ $('svCut').onclick=()=>showDeck();
  function free(d,x,y){
   const deck=room.decks[d], [l,r,b,t]=deck.bounds;
   return x>=l&&x<=r&&y>=b&&y<=t&&!deck.blocks.some(([x0,x1,y0,y1])=>x>x0&&x<x1&&y>y0&&y<y1)
@@ -968,7 +1003,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
   const dt=clamp(elapsed,0,.067);
   time+=dt;frame++;
   if(xrSession)vrInput(frameXR);
-  if(guided)guideFrame(dt);else if(!underCover&&!riding)locomotion(dt);
+  if(!deckPlan){if(guided)guideFrame(dt);else if(!underCover&&!riding)locomotion(dt)}
   positionBoat(dt);
   if(frame%5===1||firstPaint){updateHud();ambientAudio?.update();if(firstPaint||state.deck===2||state.place===4||state.place===3)plot()}
   boat.updateMatrixWorld(true);
@@ -981,14 +1016,14 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
   }else{
    sun.shadow.matrix.multiplyMatrices(shadowFromBoat,boatFromWorld.copy(boat.matrixWorld).invert());
   }
-  const reflections=!xrSession&&state.deck!==1;
+  const reflections=!deckPlan&&!xrSession&&state.deck!==1;
   const mirrorDue=reflections&&(firstPaint||!sea.uniforms.useRef.value||
    time-lastReflect>(low?.143:.065+.019*tier)&&(!refreshShadow||time-lastReflect>.19));
   if(!xrSession)sampleCoast(!mirrorDue&&(!refreshShadow||time-lastProbe>.4));
   if(mirrorDue){
    sea.mirror(cam,true);lastReflect=time
   }else if(!reflections)sea.uniforms.useRef.value=0;
-  renderer.render(scene,cam);
+  renderer.render(scene,deckPlan?sectionCam:cam);
   // Only the main pass refreshes the hull's shadow.
   if(refreshShadow)shadowFromBoat.multiplyMatrices(sun.shadow.matrix,boat.matrixWorld);
   firstPaint=false
@@ -1006,7 +1041,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
   const w=dlg.clientWidth,h=dlg.clientHeight;if(!w||!h)return;
   cam.aspect=w/h;cam.updateProjectionMatrix();
   fitPixels(w,h);
-  renderer.setSize(w,h,false);firstPaint=true;
+  renderer.setSize(w,h,false);frameDeck();firstPaint=true;
  }
  function focusArea(){area.focus({preventScroll:true})}
  function clean(on){dlg.classList.toggle('clean',on);$('svReveal').hidden=!on}
@@ -1014,7 +1049,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
   $('svHelpTitle').textContent=vr?'Immersive VR':'Signature Model Yacht';
   $('svHelpBody').innerHTML=vr?
    '<p>'+problem+'</p><p>Open this dashboard on <b>HTTPS or localhost</b> in a browser with an immersive WebXR headset connected. Select <b>VR</b> again to start.</p><p>Use your left stick to walk, right stick to snap turn. Right trigger changes room, left trigger changes coastal stop. Squeeze the right grip to sit or stand and the left to pause the yacht.</p><p>You can also explore with the mouse or touch controls in 360° here.</p>':
-   '<p><b>Walk</b> with WASD, arrow keys or the touch stick. Drag anywhere to look around. Q and E turn. Select a room to move directly to it.</p><p><b>Stairs</b> beside the galley descend to the cabins. Climb the stairs at the stern to reach the flybridge. Walk aft beside the sofas, then follow either side of the pool down to the swim platform. Use the side decks to reach the bow.</p><p><b>Sit</b> on a deck cushion or chair with F. Press F or walk to stand. Space pauses the yacht. Use the wave and sun buttons for rougher seas and sunset.</p><p><b>Dubai ride</b> tracks the yacht from Dubai Marina to the Creek. Use the route bar to seek, the arrows to skip stops and Space to pause. Drag or choose a room to take over.</p><p><b>Guided tour</b> explores the yacht. Drag to take over. Choose Marine life to follow the dolphins. Look ashore follows the current landmark. For the full Atlantis view, select Stern panorama and then Atlantis. H hides the controls. Esc returns to AquaFin.</p><p>This imagined cruise compresses the Dubai coastline for sightseeing. For headset controls, choose VR.</p>';
+   '<p><b>Walk</b> with WASD, arrow keys or the touch stick. Drag anywhere to look around. Q and E turn. Select a room to move directly to it. Open <b>Cutaway</b> for all three decks. Pick a number to walk there or close the plan to resume your view.</p><p><b>Stairs</b> beside the galley descend to the cabins. Climb the stairs at the stern to reach the flybridge. Walk aft beside the sofas, then follow either side of the pool down to the swim platform. Use the side decks to reach the bow.</p><p><b>Sit</b> on a deck cushion or chair with F. Press F or walk to stand. Space pauses the yacht. Use the wave and sun buttons for rougher seas and sunset.</p><p><b>Dubai ride</b> tracks the yacht from Dubai Marina to the Creek. Use the route bar to seek, the arrows to skip stops and Space to pause. Drag or choose a room to take over.</p><p><b>Guided tour</b> explores the yacht. Drag to take over. Choose Marine life to follow the dolphins. Look ashore follows the current landmark. For the full Atlantis view, select Stern panorama and then Atlantis. H hides the controls. Esc returns to AquaFin.</p><p>This imagined cruise compresses the Dubai coastline for sightseeing. For headset controls, choose VR.</p>';
   docs.hidden=false;$('svDismiss').focus()
  }
  function hideHelp(){docs.hidden=true;focusArea()}
@@ -1042,6 +1077,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
  $('svClean').onclick=()=>clean(true);$('svReveal').onclick=()=>clean(false);
  window.addEventListener('blur',stopWalking);
  dlg.addEventListener('keydown',e=>{
+  if(deckPlan)return;
   if(!active||e.ctrlKey||e.altKey||e.metaKey||e.code==='Escape')return;
   if(e.target.matches('select,input')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))return;
   if(!docs.hidden)return;
@@ -1160,7 +1196,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
  function close(){
   if(!active)return;
   if(xrSession){xrSession.end().catch(()=>{});return}
-  finishMove();active=false;renderer.setAnimationLoop(null);
+  leaveDeck();finishMove();active=false;renderer.setAnimationLoop(null);
   clearTimeout(noteTimer);clearTimeout(dimTimer);underCover=false;$('seaShade').style.opacity='0';
   if(ambientAudio){ambientAudio.ctx.close().catch(()=>{});ambientAudio=null;toggle('svSound',false);$('svSound').innerHTML=icon('muted');$('svSound').title='Turn on sea and engine sound'}
   endRide();endGuide();stopWalking();docs.hidden=true;clean(false);
@@ -1175,7 +1211,7 @@ window.AquaFinVoyage=function({T,renderer,canvas,geometry:source,look,D,daySky,s
  }
  dlg.addEventListener('cancel',e=>{
   e.preventDefault();
-  if(!docs.hidden)hideHelp();else if(dlg.classList.contains('clean'))clean(false);else close()
+  if(deckPlan)leaveDeck();else if(!docs.hidden)hideHelp();else if(dlg.classList.contains('clean'))clean(false);else close()
  });
  dlg.addEventListener('close',()=>{if(active&&!dlg.open)close()});
  $('svBack').onclick=close;

@@ -1,0 +1,77 @@
+/* The tour controls occupy the usual exterior footer until the front door. */
+#viewport.exteriorTour :is(#markers,#zoom,#foot,#labels,#labels+hr,.toolbox hr){display:none}
+#villaOrbit{position:absolute;z-index:4;bottom:var(--edge);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100% - 2*var(--edge));padding:9px 10px;color:#f9fdff;background:#0c2a37f5;border-radius:15px;box-shadow:0 4px 16px #041e2b36;font-size:12px;white-space:nowrap;border:1px solid #f4ffff30}
+#villaDegrees{--angle:0deg;display:grid;place-items:center;flex:0 0 41px;height:41px;background:radial-gradient(closest-side,#123644 85%,transparent 90%),conic-gradient(#95ead6 var(--angle),#45606a 0);border-radius:50%;font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+#villaOrbit strong{font-size:13px;display:block;padding:0 12px 0 5px;line-height:1.45}
+#villaPhase{display:block;color:#e9c891;font-size:11px;font-weight:550}
+#villaOrbit button{background:#ffffff12;padding:10px 12px;font-size:12px;border-radius:8px;font-weight:600}
+#villaOrbit button:hover{background:#ffffff30}
+#villaOrbit #goInside{background:#95e5ce;color:#062f32}
+#villaOrbit #goInside:hover{background:#c6f6e9}
+#highlights #returnExterior{color:#f7d497;border-right:1px solid #ffffff38;border-radius:7px 0 0 7px}
+#roomTools :is(#kitchenSpot,#mediaSpot){background:#e6fff7;color:#094e43}
+#roomTools :is(#kitchenSpot,#mediaSpot):hover{background:#a4ead5}
+#roomTools button[aria-pressed=true]:is(#kitchenSpot,#mediaSpot){background:#086251;color:white}
+#viewport[data-villa] #walkInfo:before{content:attr(data-finish);color:#f7d497;font-weight:600;margin-right:9px}
+#viewport[data-villa] #roomTools{gap:5px}
+#viewport[data-villa] #roomTools button{padding-inline:9px}
+@container(max-width:700px){
+ #viewport[data-villa] #roomTools button{padding:0 7px;font-size:11px;height:31px}
+ #viewport[data-villa] #highlights button{padding-inline:7px;font-size:11px}
+ #viewport[data-villa] #walkInfo:before{display:none}
+}
+@container(max-width:545px){
+ #viewport[data-villa] #highlights #returnExterior span{display:none}
+ #viewport[data-villa] #highlights button{padding-inline:2px;font-size:10px}
+ #viewport[data-villa] #roomTools{gap:4px}
+ #viewport[data-villa] #roomTools .i{display:none}
+ #viewport[data-villa] #roomTools button{padding-inline:8px;font-size:11px;height:31px}
+ #villaOrbit{gap:4px;padding:7px;border-radius:11px}
+ #villaOrbit button{padding:9px 7px;font-size:11px}
+ #villaDegrees{height:33px;flex-basis:33px;font-size:10px}
+ #villaOrbit strong{font-size:11px;padding:0 4px 0 2px}
+ #villaPhase{font-size:10px}
+}
+@container(max-width:398px){
+ #villaOrbit{display:grid;grid-template-columns:35px 1fr auto auto auto;width:calc(100% - 2*var(--edge))}
+ #villaOrbit strong{white-space:normal;line-height:1.23}
+ #villaOrbit button{padding:10px 6px}
+}
+@container(max-width:337px){
+ #villaOrbit{grid-template-columns:1fr auto auto auto}
+ #villaDegrees{display:none}
+ #viewport[data-villa] #highlights button{font-size:9px}
+}
+
+/* Keep navigation in a single strip on laptops. On a phone the first
+   row visits rooms, the second changes light or destination. */
+#boatNav #shipName{white-space:nowrap}
+#boatNav button{white-space:nowrap}
+@container(max-width:910px){
+ #viewport #boatNav:not([hidden]){justify-content:space-between;gap:1px}
+ #viewport #boatNav:not([hidden]) button{padding:8px 6px;font-size:11.5px}
+ #viewport #boatNav:not([hidden]) #shipName{font-size:11.5px;padding:4px 7px}
+}
+@container(max-width:843px){
+ #viewport #boatNav:not([hidden]){width:calc(100% - 2*var(--edge))}
+ #viewport #boatNav:not([hidden]) #shipName,
+ #viewport.touring #boatNav #shipName.preview{display:none}
+ #viewport #boatNav:not([hidden]) button{padding-inline:4px;font-size:11px}
+ #viewport:has(#boatNav:not([hidden])) #walkInfo::before{content:attr(data-vessel);color:#ffda98;font-weight:600;margin-right:9px}
+}
+@container(max-width:617px){
+ #viewport #boatNav:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr) 1.3fr 1.15fr .8fr;gap:2px;justify-content:stretch}
+ #viewport #boatNav:not([hidden]) button{padding:7px 2px;font-size:11px}
+ #viewport #boatNav:not([hidden]) #nextShip{grid-column:5/-1}
+ #viewport #boatNav:has(#pierAccess[hidden]) #sailFromDeck{grid-column:span 2}
+ #viewport #boatNav:not([hidden]) #cruise{border:0;border-radius:7px}
+ #viewport:has(#boatNav:not([hidden])) #walkInfo{font-size:10px}
+}
+@container(max-width:413px){
+ #viewport #boatNav:not([hidden]) button{font-size:10.5px}
+ #viewport #boatNav:not([hidden]) #sailFromDeck span{display:none}
+ #viewport:has(#boatNav:not([hidden])) #walkInfo::before{display:none}
+}
+@container(max-width:355px){
+ #viewport #boatNav:not([hidden]) button{font-size:9.5px;padding:7px 0}
+}
